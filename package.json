@@ -1,0 +1,26 @@
+{
+  "name": "louest-cardio",
+  "version": "0.1.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.louesttech.cardio",
+    "productName": "Louest Cardio Demo",
+    "win": {
+      "target": "nsis"
+    },
+    "files": [
+      "index.html",
+      "main.cjs",
+      "package.json"
+    ]
+  }
+}
