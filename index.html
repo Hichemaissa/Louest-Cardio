@@ -290,24 +290,27 @@ function restoreAppointment(id){
 function occupied(data,d,t){return data.visits.some(v=>!v.walkIn&&!v.deleted&&v.s!==4&&v.d===d&&v.t===t)}
 
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2 M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0','M3 5h18v16H3z M3 10h18M7 3v4M17 3v4M8 15h3','M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l4 2','M7 4H4v17h16V4h-3M8 3h8v4H8zM8 12h8M8 16h5','M2 12h5l3-9 4 18 3-9h5','M5 3h14v18H5zM9 9h6M12 6v6M9 16h6','M3 5h18v14H3zM3 10h18M7 15h4','M3 6h18M3 12h18M3 18h18M8 4v4M16 10v4M10 16v4','M3 3v18h18M7 16v-4M12 16V6M17 16V9'];
+const wilayas=["Adrar","Chlef","Laghouat","Oum El Bouaghi","Batna","Béjaïa","Biskra","Béchar","Blida","Bouira","Tamanrasset","Tébessa","Tlemcen","Tiaret","Tizi Ouzou","Alger","Djelfa","Jijel","Sétif","Saïda","Skikda","Sidi Bel Abbès","Annaba","Guelma","Constantine","Médéa","Mostaganem","M'Sila","Mascara","Ouargla","Oran","El Bayadh","Illizi","Bordj Bou Arréridj","Boumerdès","El Tarf","Tindouf","Tissemsilt","El Oued","Khenchela","Souk Ahras","Tipaza","Mila","Aïn Defla","Naâma","Aïn Témouchent","Ghardaïa","Relizane","Timimoun","Bordj Badji Mokhtar","Ouled Djellal","Béni Abbès","In Salah","In Guezzam","Touggourt","Djanet","El M'Ghair","El Meniaa","Aflou","Barika","El Kantara","Bir El Ater","El Aricha","Ksar Chellala","Aïn Oussera","Messaad","Ksar El Boukhari","Bou Saada","El Abiodh Sidi Cheikh"];
+function wilayaName(code){return /^\d\d$/.test(String(code||''))?wilayas[Number(code)-1]||'':''}
+function wilayaSelect(x={}){const inferred=wilayas.findIndex(w=>normalizeSearch(w)===normalizeSearch(x.town||''));const current=x.wilaya|| (inferred>=0?String(inferred+1).padStart(2,'0'):'');return '<select name="wilaya"><option value="">Non précisée</option>'+wilayas.map((w,i)=>{const code=String(i+1).padStart(2,'0');return '<option value="'+code+'" '+(code===current?'selected':'')+'>'+code+' · '+esc(w)+'</option>'}).join('')+'</select>';}
 const defaults={enabled:false,channel:'wa',language:'fr',first:1440,second:120,backup:false,events:true,
  fr:'Rappel de votre rendez-vous du {date} à {heure}. Merci de prévenir en cas d’empêchement.',
  ar:'نذكّركم بموعدكم يوم {date} على الساعة {heure}. يرجى إبلاغنا في حال تعذر الحضور.'};
-const cfg=data=>({...defaults,...data.reminders});
+const cfg=data=>({...defaults,...data.reminders,channel:'wa',backup:false});
 function dzMobile(value){
  const raw=String(value||'').replace(/[\s().-]/g,'').replace(/^(?:\+213|00213|0)/,'');
  return /^[567]\d{8}$/.test(raw)?'+213'+raw:'';
 }
 const tickBox=(name,label,on)=>'<label><input type="checkbox" name="'+name+'" '+(on?'checked':'')+'>'+label+'</label>';
 function consentFields(x){
- return '<fieldset class="plan"><legend>Accord pour les rappels</legend><div class="choices">'+tickBox('wa','WhatsApp',x.wa===true)+tickBox('sms','SMS',x.sms===true)+'</div><small>Accord explicite pour ce numéro. Décochez pour retirer l’accord. Numéros de test uniquement.</small></fieldset>';
+ return '<fieldset class="plan"><legend>Accord pour les rappels</legend><div class="choices">'+tickBox('wa','WhatsApp',x.wa===true)+'</div><small>Accord explicite pour ce numéro. Décochez pour retirer l’accord. Numéros de test uniquement.</small></fieldset>';
 }
 function preferences(f){
  const first=Number(f.first),second=Number(f.second);
  if(![first,second].every(n=>Number.isInteger(n)&&n>=0&&n<=10080)||first<1||second>=first)throw Error('Le second rappel doit être plus proche du rendez-vous. Indiquez 0 pour le désactiver.');
- const result={enabled:!!f.enabled,events:!!f.events,channel:f.channel==='sms'?'sms':'wa',language:f.language==='ar'?'ar':'fr',backup:!!f.backup,first,second};
+ const result={enabled:!!f.enabled,events:!!f.events,channel:'wa',language:f.language==='ar'?'ar':'fr',backup:false,first,second};
  for(const key of ['fr','ar']){
- result[key]=String(f[key]||'').trim();
+ result[key]=defaults[key];
  if(!result[key].includes('{date}')||!result[key].includes('{heure}')||result[key].length>320)throw Error('Chaque texte doit contenir {date} et {heure} (320 caractères maximum).');
  }
  return result;
@@ -376,7 +379,7 @@ function previewReminder(i){
 }
 let metaTestResult=null,metaTestBusy=false,metaTestTimer=null,metaPollUntil=0;
 const metaStateText={ready:'Prêt à envoyer un seul message test.',processing:'Traitement en cours. Ne relancez pas.',pending:'Accepté par Meta · livraison non confirmée.',sent:'Envoyé · livraison non confirmée.',delivered:'✓ Livré sur WhatsApp.',failed:'Échec · vérifiez le destinataire de test dans Meta.',blocked:'Meta refuse l’accès · vérifiez le jeton ou le numéro de test.',unknown:'Résultat incertain · ne renvoyez pas automatiquement.'};
-function metaTestPanel(){return token?'<article class="quickTest"><h2>Test WhatsApp réel · propriétaire</h2><p>Un seul message standard Meta « Hello World » au numéro autorisé pour cette démo. Aucun dossier ni rappel de patient, aucun SMS.</p><div class="row"><button id="metaSend" class="primary" type="button" onclick="metaTest(\'send\')">Envoyer le message test</button><button id="metaCheck" type="button" onclick="metaTest(\'status\')">Vérifier la livraison</button></div><div id="metaResult" class="testResult" role="status">'+esc(metaTestResult?.text||'Connecté · vérifiez le numéro avant envoi.')+'</div><small>Accepté ≠ livré. Attendez l’état Livré ou vérifiez le téléphone.</small></article>':'';}
+function metaTestPanel(){return token?'<article class="quickTest"><h2>Test WhatsApp réel · propriétaire</h2><p>Un seul message standard Meta « Hello World » au numéro autorisé pour cette démo. Aucun dossier ni rappel de patient.</p><div class="row"><button id="metaSend" class="primary" type="button" onclick="metaTest(\'send\')">Envoyer le message test</button><button id="metaCheck" type="button" onclick="metaTest(\'status\')">Vérifier la livraison</button></div><div id="metaResult" class="testResult" role="status">'+esc(metaTestResult?.text||'Connecté · vérifiez le numéro avant envoi.')+'</div><small>Accepté ≠ livré. Attendez l’état Livré ou vérifiez le téléphone.</small></article>':'';}
 function renderMetaTest(){const a=$('#metaSend'),b=$('#metaCheck'),o=$('#metaResult');if(!a||!b||!o)return;if(metaTestResult?.text)o.textContent=metaTestResult.text;a.disabled=metaTestBusy||(metaTestResult?.state&&metaTestResult.state!=='ready');b.disabled=metaTestBusy;}
 async function metaTestRequest(action){
  const r=await fetch(base+'/functions/v1/cardio-meta-test',{method:'POST',headers:{apikey,'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action}),signal:AbortSignal.timeout(20000)});
@@ -417,22 +420,22 @@ function remindersPanel(){
  const future=db.visits.map((v,i)=>({...v,i})).filter(v=>patientVisible(v.p)&&!v.deleted&&!v.walkIn&&v.s===0&&Date.parse(v.d+'T'+v.t+':00+01:00')>Date.now());
  const demo=future.length?'<select aria-label="Rendez-vous à simuler" id="testVisit">'+future.map(v=>'<option value="'+v.i+'">'+esc(db.patients[v.p])+' · '+date(v.d)+' · '+v.t+'</option>').join('')+'</select>'+btn('Simuler sans envoyer',"previewReminder(Number(document.getElementById('testVisit').value))")+'<div id="previewResult" role="status"></div>':'Ajoutez un rendez-vous futur pour tester la planification.';
  const rows=jobs.filter(j=>!log.has(j.key));
- return '<article><span class="noticeTag">MODE TEST · aucun envoi réel depuis cette interface</span><h2 style="margin-top:12px">Rappels '+(c.channel==='wa'?'WhatsApp':'SMS')+'</h2><div class="reminderIntro"><div><small>Préférences</small><b>'+(c.enabled?'Actives':'Arrêtées')+'</b></div><div><small>RDV futurs</small><b>'+future.length+'</b></div><div><small>Rappels planifiés</small><b>'+rows.length+'</b></div><div><small>À corriger</small><b>'+blocked.length+'</b></div></div>'+
+ return '<article><span class="noticeTag">MODE TEST · aucun envoi réel depuis cette interface</span><h2 style="margin-top:12px">Rappels WhatsApp</h2><div class="reminderIntro"><div><small>Préférences</small><b>'+(c.enabled?'Actives':'Arrêtées')+'</b></div><div><small>RDV futurs</small><b>'+future.length+'</b></div><div><small>Rappels planifiés</small><b>'+rows.length+'</b></div><div><small>À corriger</small><b>'+blocked.length+'</b></div></div>'+
  '<div class="guide '+(!future.length?'warn':'')+'"><b>'+(!c.enabled?'1 · Activez la planification.':!future.length?'Aucun rendez-vous futur : aucun rappel ne peut être créé.':blocked.length?'Vérifiez les téléphones et accords ci-dessous.':rows.length?'Rappels calculés. Consultez le planning.':'Vérifiez le délai du rendez-vous et le journal.')+'</b><p>Le serveur doit autoriser séparément les envois réels. La simulation n’envoie aucune donnée à Meta.</p><div class="row">'+btn('+ Créer un rendez-vous','newBooking()','primary')+btn('Téléphones et accords','go(1)')+'</div></div></article>'+
  metaTestPanel()+ '<article class="quickTest"><h2>Test rapide · sans patient</h2><p>Vérifiez tout de suite un rappel à 5 minutes, sans créer de dossier ni envoyer un message.</p>'+btn('Simuler un rappel WhatsApp (5 min avant)','quickReminderTest()','primary')+'<div id="quickResult" aria-live="polite"></div></article>'+
  '<details class="manage"><summary>WhatsApp Cloud API · Configuration Meta</summary><p>Mode démo. La planification seule ne déclenche aucun envoi réel. Conservez votre numéro actuel et commencez avec un numéro de test.</p><ol><li>Ouvrez <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">Meta for Developers</a> et ajoutez WhatsApp à votre application.</li><li>Configurez le numéro de test et le destinataire autorisé dans Meta.</li><li>Configurez les secrets côté serveur. Ne collez aucun jeton dans cette page.</li><li>Abonnez le webhook au champ messages. Adresse de rappel <p><code>'+base+'/functions/v1/cardio-meta-hook</code></p></li><li>Préparez les modèles de type Utility en français et en arabe. Variables 1 = date et 2 = heure.</li></ol><p>cardio_booking · cardio_reminder · cardio_move · cardio_cancel</p><small>Le compte cloud doit être autorisé séparément par l’administrateur. Aucun envoi à des patients réels pendant la démonstration.</small></details>'+
- '<form class="guided" data-op="reminders"><h3 class="full">Configurer les rappels</h3><div class="choices full">'+tickBox('enabled','Activer la planification',c.enabled)+tickBox('events','Confirmation, report et annulation',c.events)+tickBox('backup','SMS si échec WhatsApp et double accord',c.backup)+'</div>'+
- field('Canal principal',choose('channel',[['wa','WhatsApp · Meta Cloud API'],['sms','SMS']],c.channel))+field('Langue',choose('language',[['fr','Français'],['ar','العربية']],c.language))+
+ '<form class="guided" data-op="reminders"><h3 class="full">Configurer les rappels</h3><div class="choices full">'+tickBox('enabled','Activer la planification',c.enabled)+tickBox('events','Confirmation, report et annulation',c.events)+'</div>'+
+ '<div class="guide full"><b>WhatsApp · Meta Cloud API</b></div>'+field('Langue',choose('language',[['fr','Français'],['ar','العربية']],c.language))+
  field('1er rappel · minutes avant',input('first',c.first,'number','min="1" max="10080" required'))+field('2e rappel · 0 pour désactiver',input('second',c.second,'number','min="0" max="10079" required'))+
  '<div class="full row">'+btn('Test : 5 min',"setReminderPreset(this.form,'test')")+btn('Normal : 24 h + 2 h',"setReminderPreset(this.form,'normal')")+'</div><small class="full" id="durationInfo">'+reminderDuration(c.first)+' · 2e : '+reminderDuration(c.second)+'</small><small class="full">Heure d’Alger. WhatsApp utilise les modèles approuvés par Meta.</small>'+
- '<details class="advanced"><summary>Textes SMS (facultatif, pas les modèles WhatsApp)</summary>'+textArea('fr','SMS français')+textArea('ar','SMS عربي')+'</details><div class="submitRow"><button class="primary">Enregistrer les rappels</button></div></form>'+
+ '<div class="submitRow"><button class="primary">Enregistrer les rappels</button></div></form>'+
  '<article><h2>Tester un rendez-vous</h2><small>Simulation des horaires et du texte indicatif, même si les envois sont désactivés.</small>'+demo+'</article>'+
- '<details class="manage"><summary>'+ (c.channel==='wa'?'Exemple indicatif du rappel WhatsApp':'Prévisualisation SMS')+'</summary><p dir="auto">'+esc(messageText(c,'first',day,'10:30'))+'</p><small>Exemple fictif · 10:30. Le texte réel WhatsApp dépend du modèle Meta approuvé.</small></details>'+
+ '<details class="manage"><summary>'+ 'Exemple indicatif du rappel WhatsApp'+'</summary><p dir="auto">'+esc(messageText(c,'first',day,'10:30'))+'</p><small>Exemple fictif · 10:30. Le texte réel WhatsApp dépend du modèle Meta approuvé.</small></details>'+
  '<article><h2>Planning · '+rows.length+'</h2>'+ (rows.map(j=>{
- const v=db.visits[j.i];return '<div class="ledger"><div>'+esc(db.patients[v.p])+' · '+esc(eventLabels[j.kind])+'<small>'+new Date(j.at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+' · '+(c.channel==='wa'?'WhatsApp':'SMS')+'</small></div>'+btn('Dossier','go(1,'+v.p+')')+'</div>';
+ const v=db.visits[j.i];return '<div class="ledger"><div>'+esc(db.patients[v.p])+' · '+esc(eventLabels[j.kind])+'<small>'+new Date(j.at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+' · '+'WhatsApp'+'</small></div>'+btn('Dossier','go(1,'+v.p+')')+'</div>';
  }).join('')||'<p>Aucun rappel planifié.</p><small>'+(!future.length?'Créez un rendez-vous futur.':blocked.length?'Complétez le téléphone et l’accord du patient.':'Vérifiez la durée et le journal cloud.')+'</small>')+'</article>'+
  '<article><h2>À vérifier · '+blocked.length+'</h2>'+blocked.map(o=>'<div class="ledger"><span>'+esc(db.patients[db.visits[o.i].p])+' · '+o.reason+'</span>'+btn('Corriger téléphone / accord','editConsent('+db.visits[o.i].p+')')+'</div>').join('')+'</article>'+
- '<article><h2>Journal cloud</h2>'+(token?btn('Actualiser le journal','refreshLog()'):'Connectez-vous pour consulter les envois.')+esc(logMessage)+deliveryLog.map(r=>'<div class="ledger"><span>'+esc(r.channel)+' · '+esc(eventLabels[r.kind])+' · '+esc(r.visit_code)+'<small>'+new Date(r.updated_at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+'</small></span><b>'+esc(statusLabels[r.state]||r.state)+'</b></div>').join('')+'</article>';
+ '<article><h2>Journal cloud</h2>'+(token?btn('Actualiser le journal','refreshLog()'):'Connectez-vous pour consulter les envois.')+esc(logMessage)+deliveryLog.filter(r=>r.channel==='wa').map(r=>'<div class="ledger"><span>'+esc(r.channel)+' · '+esc(eventLabels[r.kind])+' · '+esc(r.visit_code)+'<small>'+new Date(r.updated_at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+'</small></span><b>'+esc(statusLabels[r.state]||r.state)+'</b></div>').join('')+'</article>';
 }
 
 icons.push('M5 17h14l-1-3V9a6 6 0 0 0-12 0v5z M10 20h4 M12 2v1');
@@ -463,7 +466,7 @@ function appointmentInfo(p,d,t){
  const x=profile(p),c=cfg(db),issues=[];
  if(!validDate(d)||!validTime(t))issues.push('Choisissez une date et une heure.');
  else if(Date.parse(d+'T'+t+':00+01:00')<=Date.now())issues.push('Horaire passé : aucun rappel ne sera planifié.');
- if(c.enabled){if(!dzMobile(x.phone))issues.push('Téléphone DZ manquant ou invalide.');else if(x[c.channel]!==true)issues.push('Accord '+(c.channel==='wa'?'WhatsApp':'SMS')+' manquant.');}
+ if(c.enabled){if(!dzMobile(x.phone))issues.push('Téléphone DZ manquant ou invalide.');else if(x[c.channel]!==true)issues.push('Accord WhatsApp manquant.');}
  return issues.length?{warn:true,text:issues.join(' ')}:{warn:false,text:c.enabled?'Rappels : conditions remplies. Mode test, aucun envoi réel déclenché ici.':'Rappels désactivés. Le rendez-vous sera enregistré normalement.'};
 }
 function updateBookingInfo(f){const el=f.elements,p=Number(el.p.value),o=f.querySelector('.bookInfo'),status=appointmentInfo(p,el.d.value,el.t.value);o.textContent=status.text;o.className='bookInfo'+(status.warn?' warn':'');}
@@ -487,14 +490,15 @@ function bookingPanel(){
 function profileInputs(x={}){
  return field('Naissance',input('birth',x.birth,'date','max="'+today()+'"'))+
  field('Téléphone fictif',input('phone',x.phone,'tel','maxlength="22" placeholder="05•• •• •• ••"'))+
- field('Commune / wilaya',input('town',x.town,'text','maxlength="60" placeholder="Oran"'))+
+ field('Wilaya',wilayaSelect(x))+field('Commune',input('town',x.town,'text','maxlength="60" placeholder="Ex. Oran"'))+
  field('Couverture', '<select name="cover">'+['Non précisée','CNAS','CASNOS','Autre'].map(t=>'<option '+(x.cover===t?'selected':'')+'>'+t+'</option>').join('')+'</select>')+consentFields(x);
 }
 function storeProfile(data,i,f){
  if(f.birth&&f.birth>today())throw Error('Date de naissance future.');
  const x={};
- for(const key of ['birth','phone','town','cover'])x[key]=String(f[key]||'').trim();
- x.wa=!!f.wa;x.sms=!!f.sms;
+ for(const key of ['birth','phone','town','cover','wilaya'])x[key]=String(f[key]||'').trim();
+ if(x.wilaya&&!wilayaName(x.wilaya))throw Error('Choisissez une wilaya valide.');
+ x.wa=!!f.wa;x.sms=false;
  if((x.wa||x.sms)&&!dzMobile(x.phone))throw Error('Indiquez un mobile algérien valide avant de cocher un accord.');
  const old=data.profiles?.[i];
  if(old&&dzMobile(old.phone)!==dzMobile(x.phone)&&(x.wa||x.sms)&&!confirm('Accord obtenu pour le nouveau numéro ?'))throw Error('Retirez les accords avant de changer le numéro.');
@@ -505,7 +509,7 @@ function folder(i,visits){
  const x=profile(i),history=visits.filter(v=>v.p===i).reverse();
  const due=history.reduce((n,v)=>n+(v.s===3?v.fee-v.paid:0),0);
  return '<article><div class="row between"><h2>'+patientCode(i)+' · '+esc(db.patients[i])+'</h2>'+btn('Retour à la liste','go(1)')+btn('Sans rendez-vous','walkIn('+i+')')+btn('+ Rendez-vous','go(2,'+i+')','primary')+'</div>'+
- '<p>'+[x.birth&&date(x.birth),x.phone,x.town,x.cover].filter(Boolean).map(esc).join(' · ')+'</p>'+
+ '<p>'+[x.birth&&date(x.birth),x.phone,x.town,wilayaName(x.wilaya),x.cover].filter(Boolean).map(esc).join(' · ')+'</p>'+
  '<details id="profileEdit"><summary>Modifier téléphone, accords et fiche administrative</summary><form data-op="profile" data-id="'+i+'">'+field('Nom et prénom fictifs',input('alias',db.patients[i],'text','required maxlength="48"'))+profileInputs(x)+'<button>Enregistrer</button></form></details>'+
  '<div class="guide '+(!dzMobile(x.phone)||!x.wa?'warn':'')+'"><b>Rappels WhatsApp : '+(dzMobile(x.phone)&&x.wa?'Téléphone et accord enregistrés':'À compléter')+'</b><div class="row">'+btn('Modifier téléphone / accord','editConsent('+i+')')+'</div></div><hr><div class="row between"><b>Historique des visites</b><span class="pill">Reste dû · '+money(due)+'</span></div>'+
  (history.map(v=>'<hr><div class="row"><b>'+date(v.d)+' · '+v.t+'</b><span class="pill s'+v.s+'">'+states[v.s]+'</span>'+btn(v.s===3?'Caisse':'Planning','openVisit('+(v.s===3?7:2)+','+v.i+')')+'</div>'+summary(v)+'<div class="tariff">'+showPrice(v)+'</div>'+(!secretary?'<p>'+esc(v.note)+'</p>'+acts(v).filter(k=>v.reports?.[k]).map(k=>'<p><b>'+types[k]+'</b> '+esc(v.reports[k])+'</p>').join(''):'')).join('')||'<p>Aucun rendez-vous</p>')+'</article>';
@@ -527,7 +531,7 @@ function filterRows(){
 }
 function searchText(i){
  const p=profile(i);
- return esc([patientCode(i),db.patients[i],p.phone,p.town].join(' '));
+ return esc([patientCode(i),db.patients[i],p.phone,p.town,wilayaName(p.wilaya)].join(' '));
 }
 function toolbar(n){
  return '<div class="actionbar"><input id="lookup" aria-label="Rechercher" type="search" placeholder="Nom, dossier, téléphone ou ville" oninput="filterRows()">'+
@@ -623,7 +627,7 @@ function render(){
  <div class="submitRow"><button class="primary">Enregistrer le patient</button>${btn('Fermer','go(1)')}</div>
  </form></details>`+(removableDemoPatients(db).length?'<div class="actionbar">'+btn('Retirer les dossiers Démo A/B/C','removeDemoPatients()','danger')+'</div>':'')+toolbar(db.patients.filter((_,i)=>patientVisible(i)).length);
  if(!db.patients.some((_,i)=>patientVisible(i)))html+='<article><h2>Aucun patient</h2><p>Votre dossier est vide. Ajoutez votre premier patient fictif pour tester.</p>'+btn('+ Créer un dossier','go(1,-2)','primary')+'</article>';
- html+=db.patients.map((p,i)=>patientVisible(i)?`<article class="patient row" data-search="${searchText(i)}"><span class="number">${patientCode(i)}</span><div class="grow"><b>${esc(p)}</b><small>${esc([profile(i).phone,profile(i).town].filter(Boolean).join(' · '))}</small></div>${btn('Dossier','go(1,'+i+')')}${btn('Sans RDV','walkIn('+i+')')}${btn('+ RDV','go(2,'+i+')','primary')}</article>`:'').reverse().join('');
+ html+=db.patients.map((p,i)=>patientVisible(i)?`<article class="patient row" data-search="${searchText(i)}"><span class="number">${patientCode(i)}</span><div class="grow"><b>${esc(p)}</b><small>${esc([profile(i).phone,profile(i).town,wilayaName(profile(i).wilaya)].filter(Boolean).join(' · '))}</small></div>${btn('Dossier','go(1,'+i+')')}${btn('Sans RDV','walkIn('+i+')')}${btn('+ RDV','go(2,'+i+')','primary')}</article>`:'').reverse().join('');
  }else if(page===8)html+=ratesPanel()+settings();
  else{
  if(page===2)html+=bookingPanel()+appointmentTools(list,allVisits.filter(v=>v.deleted));
