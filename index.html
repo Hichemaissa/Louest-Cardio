@@ -641,7 +641,7 @@ function queueSort(a,b){return (b.s-a.s)||arrival(a).localeCompare(arrival(b))||
 
 function render(){
  rememberView();
- $('#account').textContent=(token?'Cloud · ':'Démo locale · ')+(teamRole==='secretary'?'Secrétaire':token?'Médecin · propriétaire':'Aperçu médecin');
+ $('#account').textContent=token?('Cloud · '+(teamRole==='secretary'?'Secrétaire':'Médecin · propriétaire')):'Connexion au cabinet';
  $('#workspacePicker').innerHTML=allowedSpaces().map(k=>btn(spaces[k].label+'<small>'+spaces[k].sub+'</small>',"setSpace('"+k+"')",k===workspace?'active':'')).join('');
  $('.headerBrand strong').textContent=spaces[workspace].label+' · '+spaces[workspace].sub;
  $('nav').innerHTML=navigation();
@@ -743,7 +743,7 @@ const base='https://jfyisxycvmzofbqxjjrg.supabase.co',apikey='sb_publishable_3hA
 function settings(){
  return '<article><h2>Espaces de travail</h2><p>Le médecin supervise les trois espaces. Un compte secrétaire lié ne reçoit que les données administratives. En démo locale, les espaces sont des aperçus. Ne saisissez aucune donnée réelle.</p></article>'+(token&&teamRole==='owner'?teamPanel():'')+'<article><h2>Louest Central</h2>'+
  (token?'<p>Compte connecté · Version '+revision+'. Chaque modification est enregistrée en ligne. Session limitée à cet onglet.</p>'+btn('Déconnexion','logout()'):
- `<p>Les données fictives restent dans ce navigateur jusqu’à effacement du stockage. La démo en ligne est séparée. Les dossiers locaux ne sont pas transférés.</p>
+ `<h3>Connexion médecin ou secrétaire</h3><p>Connectez-vous avec votre compte individuel (e-mail et mot de passe). Les autorisations sont déterminées par le serveur, pas par un bouton de rôle.</p><p>Les données fictives locales restent séparées du Cloud.</p>
  <form data-op="login">${field('E-mail','<input name="email" type="email" autocomplete="username" required>')}${field('Mot de passe','<input name="password" type="password" autocomplete="current-password" required>')}<button>Se connecter</button></form>`)+'</article>';
 }
 async function post(path,body,auth){
@@ -936,6 +936,7 @@ async function start(){
  if(ids.length){const clean=retireDemoData(stored,ids);if(localStorage.getItem(localKey)!==original)throw Error('Données locales modifiées. Rechargez.');const encoded=JSON.stringify(clean);localStorage.setItem(localKey,encoded);original=encoded;db=clean;}
  }
  restoreView(false);
+ if(new URLSearchParams(location.search).get('connexion')==='1'){ensureSpace(8);page=8;}
  try{if(sessionStorage.getItem(tabKey+'.login')){sessionStorage.removeItem(tabKey+'.login');restoreView(true);ensureSpace(8);page=8}}catch{}
  render();
  }catch{
