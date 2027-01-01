@@ -62,6 +62,15 @@ let browser;
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow '+w);
  }
  console.log('PASS local guided patient, date/time booking, reminders, consent, duplicate, persistence, workflow, payments and responsive layouts; no external network.');
+ await p.locator('nav').getByRole('button',{name:'Patients',exact:true}).click();
+ await p.getByRole('button',{name:'Retirer les dossiers Démo A/B/C'}).click();
+ await p.getByText('3 dossiers de démonstration retirés.').waitFor();
+ assert.equal(await p.locator('.patient').count(),1);assert.equal(await p.evaluate(()=>db.visits[3].paid),500);
+ assert.deepEqual(await p.evaluate(()=>db.archivedPatients),[0,1,2]);
+ await p.locator('nav').getByRole('button',{name:'Rendez-vous',exact:true}).click();
+ const choices=await p.locator('form[data-op=book] [name=p] option').allTextContents();assert.equal(choices.length,1);assert(choices[0].includes('Patient QA fictif'));
+ await p.reload();await p.locator('nav').getByRole('button',{name:'Patients',exact:true}).click();assert.equal(await p.locator('.patient').count(),1);
+ console.log('PASS retire only synthetic dossiers; preserve existing patient ID, sale and history');
  await ctx.close();
  const cloud=await browser.newContext({viewport:{width:390,height:844}});
  await cloud.addInitScript(()=>sessionStorage.setItem('louest-cardio.demo.v1.access','mock-owner'));
