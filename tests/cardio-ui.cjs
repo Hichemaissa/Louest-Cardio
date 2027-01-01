@@ -44,7 +44,7 @@ let browser;
  assert.equal(external,0);
  await p.reload();await p.getByRole('heading',{name:'Rappels automatiques',exact:true}).waitFor();assert.equal(await p.evaluate(()=>db.visits.length),4);
  await p.locator('nav').getByRole('button',{name:'Rendez-vous',exact:true}).click();
- await p.locator('details.new summary').click();book=p.locator('form[data-op=book]');
+ await p.locator('details.new > summary').click();book=p.locator('form[data-op=book]');
  await book.locator('[name=p]').selectOption('3');await book.locator('[name=d]').fill(d);await book.locator('[name=t]').fill(t);
  await book.getByRole('button',{name:'Réserver le rendez-vous'}).click();
  await p.getByText('Créneau déjà réservé. Choisissez une autre heure.',{exact:true}).waitFor();
