@@ -88,6 +88,7 @@ form[data-op="bill"] output[data-tone="error"]{background:#ffebe7;color:#912a16}
 .slot:focus{outline:3px solid #149a8d;outline-offset:2px}
 @media(max-width:600px){.flow button{flex:1 1 120px}.patient.row{flex-wrap:wrap}.flow .nextTag{flex-basis:100%}}
 .workspacePicker{display:grid;gap:6px;padding:10px 0 14px;border-bottom:1px solid #456278}.workspacePicker button{text-align:left;border:1px solid #557688;background:#193c50;color:#d6e8f0;padding:10px;white-space:normal}.workspacePicker button.active{background:#d9f7ed;color:#075747;border-color:#a0e4d2}.workspacePicker small{display:block;font-size:11px;opacity:.8}.routeStrip{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 18px}.routeStrip span{padding:6px 9px;border-radius:999px;background:#e8eef2;color:#526a79;font-size:12px}.routeStrip span.on{background:#d5f5e8;color:#05654d;font-weight:700}.workspaceLabel{font-size:11px;color:#91b8cb;font-weight:700;letter-spacing:.08em}.workspacePicker button:focus-visible{outline:2px solid #80f5d9}@media(max-width:849px){.workspacePicker{display:flex;padding:4px 0;gap:5px;overflow-x:auto}.workspacePicker button{flex:1;font-size:12px;padding:7px 8px}.workspacePicker small{display:none}#error:not(:empty){top:180px}}@media print{.routeStrip,.workspacePicker{display:none!important}}
+.auth-gate{display:block!important;min-height:100vh;background:radial-gradient(ellipse at top left,#236478 0,#12374c 45%,#0d2636 100%);color:#163448}.auth-gate aside,.auth-gate main>header{display:none!important}.auth-gate main{max-width:1120px;margin:0 auto;padding:clamp(18px,5vw,60px) 16px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}.auth-gate #error:not(:empty){position:relative;top:auto;margin:0 auto 12px;width:min(100%,1000px)}.loginShell{display:grid;grid-template-columns:1.12fr 1fr;max-width:1010px;width:100%;margin:auto;border-radius:24px;overflow:hidden;box-shadow:0 24px 70px #061a2b70;background:#fff}.loginBrand{background:#0c5360;color:#fff;padding:42px 34px;display:flex;flex-direction:column;justify-content:center;gap:18px}.loginBrand h1{font-size:38px;color:white;margin:0}.loginBrand h1 svg{margin-right:9px}.loginBrand p{color:#ceeeeb;margin:0;font-size:16px}.loginRole{display:grid;grid-template-columns:42px 1fr;gap:12px;align-items:center;border:1px solid #ffffff35;background:#ffffff12;border-radius:13px;padding:13px}.loginRole i{display:grid;place-items:center;background:#c8f6e6;color:#095e53;border-radius:10px;width:42px;height:42px;font-style:normal;font-weight:800}.loginRole b,.loginRole span{display:block;color:white}.loginRole span{font-size:12px;color:#dbf2ef;margin-top:3px}.loginForm{padding:40px 32px;background:#fff;min-width:0;align-self:center}.loginForm h2{font-size:26px;margin:0 0 7px}.loginForm p{margin:0 0 18px;color:#58717e}.loginForm form{padding:0;border:0;margin:0;display:grid;gap:15px;box-shadow:none}.loginForm form>*{width:100%;min-width:0}.loginForm label{display:flex;flex-direction:column;gap:7px}.loginForm input{width:100%;min-height:46px}.loginForm .primary{min-height:48px;font-weight:700}.loginDemo{padding-top:19px;margin-top:22px;border-top:1px solid #dce6eb}.loginDemo a{display:block;text-align:center;padding:9px;border:1px solid #d2e0e7;border-radius:10px;text-decoration:none;color:#24576b;font-weight:650}.loginDemo small{display:block;text-align:center;color:#637d89;margin-top:6px}.authWarning{display:block;color:#8a610d!important;font-size:12px;font-weight:650;margin-top:16px!important}.roleBadge{font-size:11px;border-radius:99px;background:#e1f5f0;color:#07584d;padding:5px 9px;font-weight:750;white-space:normal}.roleBadge.staff{background:#e1ebff;color:#214e99}body[data-role=secretary] aside{background:#183d67}body[data-role=secretary] .workspacePicker button.active{background:#dbe9ff;color:#214e99;border-color:#a6c8fe}body[data-role=doctor] aside{background:#123e48}@media(max-width:730px){.loginShell{grid-template-columns:1fr;max-width:460px;border-radius:16px}.loginBrand{padding:24px 20px;gap:12px}.loginBrand h1{font-size:28px}.loginBrand p{font-size:13px}.loginRole{padding:9px;grid-template-columns:30px 1fr;gap:8px}.loginRole i{width:30px;height:30px}.loginForm{padding:24px 20px}.loginForm h2{font-size:23px}.auth-gate main{justify-content:flex-start;min-height:100dvh}}@media print{.loginShell{display:none!important}}
 </style></head><body>
 <aside><h2><svg width="36" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h2><div id="workspacePicker" class="workspacePicker" aria-label="Espaces de travail"></div><select class="mobileJump" id="mobileJump" aria-label="Aller à une section" onchange="go(Number(this.value))"></select><nav aria-label="Navigation principale"></nav></aside>
 <main><header class="row"><div class="headerBrand"><small>DÉMO · DONNÉES FICTIVES UNIQUEMENT</small><strong>Votre cabinet, une étape à la fois</strong></div><button id="account"></button></header>
@@ -95,6 +96,7 @@ form[data-op="bill"] output[data-tone="error"]{background:#ffebe7;color:#912a16}
 <script>
 'use strict';
 const $=s=>document.querySelector(s), view=$('#view');
+const demoMode=new URLSearchParams(location.search).get('demo')==='1';
 const pages=['Tableau de bord','Patients','Rendez-vous','Salle d’attente','Consultations','Examens cardiaques','Ordonnances','Caisse','Paramètres','Bilan','Rappels automatiques'];
 const states=['Prévu','En attente','En consultation','Terminé','Annulé'];
 const types=['Consultation','ECG','Holter ECG','Échocardiographie','Contrôle'];
@@ -145,6 +147,7 @@ const field=(label,html)=>`<label>${label}${html}</label>`;
 const options=a=>a.map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join('');
 const stat=(title,value)=>`<article><small>${title}</small><b>${value}</b></article>`;
 function go(i,id=-1){
+ if(!token&&!demoMode){renderLoginGate();return;}
  if(!pages[i]||!ensureSpace(i))return;
  if(i===1&&id>=0&&!patientVisible(id))id=-1;
  const changed=i!==page||id!==detail;
@@ -168,16 +171,10 @@ function restoreView(cloud){
  if(!ensureSpace(page))page=0;
  }catch{}
 }
-function reconnect(){
- sessionStorage.removeItem(accessKey);
- sessionStorage.setItem(tabKey+'.login','1');
- location.reload();
-}
-function logout(){
- sessionStorage.removeItem(accessKey);
- sessionStorage.removeItem(tabKey);
- location.reload();
-}
+function loginUrl(){const url=new URL(location.href);url.searchParams.delete('demo');url.searchParams.set('connexion','1');url.hash='';return url.href;}
+function localDemoUrl(){const url=new URL(location.href);url.searchParams.delete('connexion');url.searchParams.set('demo','1');url.hash='';return url.href;}
+function reconnect(){sessionStorage.removeItem(accessKey);sessionStorage.removeItem(tabKey);location.assign(loginUrl());}
+function logout(){sessionStorage.removeItem(accessKey);sessionStorage.removeItem(tabKey);location.assign(loginUrl());}
 const isPrice=n=>Number.isSafeInteger(n)&&n>=0&&n<=99999999;
 const rate=k=>db.rates?.[k]??'';
 const priced=v=>v.fee>0||v.priced===true;
@@ -639,11 +636,18 @@ function moveForm(v){
 function arrival(v){return v.arrived?new Date(v.arrived).toLocaleTimeString('fr-FR',{timeZone:'Africa/Algiers',hour:'2-digit',minute:'2-digit'}):v.t}
 function queueSort(a,b){return (b.s-a.s)||arrival(a).localeCompare(arrival(b))||((a.arrived||0)-(b.arrived||0))}
 
+function renderLoginGate(){
+ document.body.classList.add('auth-gate');delete document.body.dataset.role;
+ const demoURL=esc(localDemoUrl());
+ view.innerHTML='<section class="loginShell" aria-label="Connexion au cabinet"><div class="loginBrand"><h1><svg width="34" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h1><p>Votre cabinet médical, deux accès distincts.</p><div class="loginRole"><i>Dr</i><div><b>Espace Médecin</b><span>Dossiers médicaux, soins, supervision et gestion.</span></div></div><div class="loginRole"><i>Ac</i><div><b>Espace Secrétariat</b><span>Accueil, rendez-vous, salle d’attente et caisse.</span></div></div></div><div class="loginForm"><h2>Connexion au cabinet</h2><p>Entrez vos identifiants personnels. Votre rôle ouvre automatiquement le bon espace.</p><form data-op="login">'+field('Adresse e-mail','<input name="email" type="email" autocomplete="username" required placeholder="Votre adresse e-mail">')+field('Mot de passe','<input name="password" type="password" autocomplete="current-password" required placeholder="Votre mot de passe">')+'<button class="primary">Se connecter</button></form><p class="authWarning">Démonstration · aucune donnée réelle de patient.</p><div class="loginDemo"><a id="localDemo" href="'+demoURL+'">Essayer la démo locale</a><small>Sans compte · données fictives séparées</small></div></div></section>';
+}
 function render(){
+ if(!token&&!demoMode){renderLoginGate();return;}
+ document.body.classList.remove('auth-gate');document.body.dataset.role=token?(teamRole==='secretary'?'secretary':'doctor'):'demo';
  rememberView();
  $('#account').textContent=token?('Cloud · '+(teamRole==='secretary'?'Secrétaire':'Médecin · propriétaire')):'Connexion au cabinet';
  $('#workspacePicker').innerHTML=allowedSpaces().map(k=>btn(spaces[k].label+'<small>'+spaces[k].sub+'</small>',"setSpace('"+k+"')",k===workspace?'active':'')).join('');
- $('.headerBrand strong').textContent=spaces[workspace].label+' · '+spaces[workspace].sub;
+ $('.headerBrand strong').textContent=token?(teamRole==='secretary'?'ESPACE SECRÉTAIRE · ':'ESPACE MÉDECIN · ')+spaces[workspace].label:'DÉMO LOCALE · '+spaces[workspace].label;
  $('nav').innerHTML=navigation();
  $('nav').querySelector?.('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
  const jump=$('#mobileJump');jump.innerHTML=currentPages().map(i=>'<option value="'+i+'" '+(i===page?'selected':'')+'>'+esc(pages[i])+'</option>').join('');
@@ -753,7 +757,7 @@ async function post(path,body,auth){
 }
 let teamInfo={role:'owner',hasSecretary:false},inviteCode='',staffPoll=null;
 function teamControl(auth,action='status',invitation=null){return post('/rest/v1/rpc/cardio_team_control',{action,invitation},auth)}
-async function identifyTeam(auth){const result=await teamControl(auth);if(!['owner','secretary'].includes(result.role))throw Error('Rôle non vérifié.');teamInfo=result;teamRole=result.role;if(teamRole==='secretary'){workspace='accueil';secretary=true;page=0;detail=-1;}return result}
+async function identifyTeam(auth){const result=await teamControl(auth);if(!['owner','secretary'].includes(result.role))throw Error('Rôle non vérifié.');teamInfo=result;teamRole=result.role;if(teamRole==='secretary'){workspace='accueil';secretary=true;page=0;detail=-1;}else{workspace='cabinet';secretary=false;page=0;detail=-1;}return result}
 function rpc(auth,body){if(teamRole==='secretary'){if(body.snapshot){const raw=body.snapshot;const snapshot={...raw,visits:raw.visits.map(v=>{const out={...v};delete out.rid;delete out.event;delete out.reports;return out})};delete snapshot.reminderJobs;delete snapshot.reminders;body={...body,snapshot};}return post('/rest/v1/rpc/cardio_secretary_snapshot',body,auth)}return post('/rest/v1/rpc/cardio_demo',body,auth)}
 function teamPanel(){return '<article><h2>Comptes du cabinet</h2><p>Deux comptes distincts : médecin propriétaire et secrétaire. Le serveur vérifie les droits de la secrétaire. Démonstration · données fictives uniquement.</p>'+
  (teamInfo.hasSecretary?'<p class="paidTag">Secrétaire liée au cabinet.</p>'+btn('Retirer l’accès secrétaire',"teamAction('revoke')",'danger'):btn('Générer un code pour la secrétaire',"teamAction('invite')",'primary'))+
@@ -833,17 +837,18 @@ view.addEventListener('input',e=>{const form=e.target.closest('form');if(form)fo
 view.onsubmit=e=>{
  e.preventDefault();
  const f=e.target,op=f.dataset.op,fields=Object.fromEntries(new FormData(f));
+ if(!token&&!demoMode&&op!=='login')return;
  if(op==='joinTeam'){if(teamRole==='owner')teamAction('accept',fields.invitation);return;}
  execute(async()=>{
  if(op==='login'){
- if(!confirm('Ouvrir le compte et quitter les données locales ?'))return;
+ if(demoMode&&!confirm('Ouvrir le compte et quitter les données locales ?'))return;
  const auth=await post('/auth/v1/token?grant_type=password',fields);
  await identifyTeam(auth.access_token);
  const result=await rpc(auth.access_token,{});
  const data=result.data??sample();
  if(!valid(data))throw Error('Format incompatible.');
  sessionStorage.setItem(accessKey,auth.access_token);
- db=data;token=auth.access_token;revision=result.revision;page=0;restoreView(true);beginTeamPoll();return;
+ db=data;token=auth.access_token;revision=result.revision;page=0;const cleanURL=new URL(location.href);cleanURL.searchParams.delete('connexion');cleanURL.searchParams.delete('demo');history.replaceState({},'',cleanURL.href);restoreView(true);beginTeamPoll();return;
  }
  const next=structuredClone(db),v=next.visits[f.dataset.id];
  if(op==='reminders'){
@@ -907,8 +912,9 @@ view.onsubmit=e=>{
 };
 async function start(){
  let access;
- try{access=sessionStorage.getItem(accessKey)}catch{}
+ try{if(new URLSearchParams(location.search).get('connexion')==='1'){sessionStorage.removeItem(accessKey);sessionStorage.removeItem(tabKey);}else access=sessionStorage.getItem(accessKey)}catch{}
  if(access){
+ document.body.classList.add('auth-gate');renderLoginGate();
  document.body.inert=true;
  $('#error').textContent='Chargement du planning en ligne…';
  try{
@@ -919,12 +925,12 @@ async function start(){
  db=data;token=access;revision=result.revision;restoreView(true);
  $('#error').textContent='';render();beginTeamPoll();
  }catch{
- $('#error').textContent='Planning en ligne indisponible. Réessayez ou reconnectez-vous. Les données locales restent séparées.';
- view.innerHTML=btn('Réessayer','location.reload()')+btn('Ouvrir la connexion','reconnect()')+btn('Retour au mode local','logout()');
- $('#account').disabled=true;
+ $('#error').textContent='Session expirée ou connexion indisponible. Reconnectez-vous.';
+ sessionStorage.removeItem(accessKey);sessionStorage.removeItem(tabKey);token='';teamRole='owner';renderLoginGate();
  }finally{document.body.inert=false}
  return;
  }
+ if(!demoMode){renderLoginGate();return;}
  try{
  original=localStorage.getItem(localKey);
  if(original!==null){
@@ -936,7 +942,7 @@ async function start(){
  if(ids.length){const clean=retireDemoData(stored,ids);if(localStorage.getItem(localKey)!==original)throw Error('Données locales modifiées. Rechargez.');const encoded=JSON.stringify(clean);localStorage.setItem(localKey,encoded);original=encoded;db=clean;}
  }
  restoreView(false);
- if(new URLSearchParams(location.search).get('connexion')==='1'){ensureSpace(8);page=8;}
+ // Explicit local demonstration; cloud login is accessed via the account button.
  try{if(sessionStorage.getItem(tabKey+'.login')){sessionStorage.removeItem(tabKey+'.login');restoreView(true);ensureSpace(8);page=8}}catch{}
  render();
  }catch{
