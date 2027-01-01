@@ -99,16 +99,24 @@ const futureVisit=(v,now=Date.now())=>!v.deleted&&!v.walkIn&&v.s===0&&Date.parse
 const money=n=>n.toLocaleString('fr-FR')+' DA';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function visit(p,d,t,k=0,s=0){return {p,d,t,k,s,note:'',draft:'',fee:0,paid:0}}
-function sample(){return {patients:['Démo A','Démo B','Démo C'],visits:[visit(0,today(),'09:00',0,3),visit(1,today(),'10:30',1,1),visit(2,today(),'11:00')]}}
+function sample(){return {patients:[],visits:[],profiles:{}}}
 let db=sample(),page=0,day=today(),detail=-1,secretary=false,token='',revision=0,busy=false;
 const patientVisible=(i,data=db)=>!data.archivedPatients?.includes(i);
 const patientOptions=data=>data.patients.map((name,i)=>patientVisible(i,data)?'<option value="'+i+'">'+esc(patientCode(i)+' · '+name)+'</option>':'').join('');
 const demoNames=new Set(['Démo A','Démo B','Démo C']);
 function removableDemoPatients(data){return data.patients.map((name,i)=>({name,i})).filter(({name,i})=>demoNames.has(name)&&patientVisible(i,data)&&!data.profiles?.[i]&&!data.visits.some(v=>v.p===i&&(v.paid||v.fee||v.note||v.draft||Object.values(v.reports||{}).some(Boolean)))).map(x=>x.i)}
+function retireDemoData(data,ids=removableDemoPatients(data)){
+ if(!ids.length)return data;
+ const next=structuredClone(data);
+ next.archivedPatients=[...new Set([...(next.archivedPatients||[]),...ids])];
+ next.visits.forEach(v=>{if(ids.includes(v.p)){v.deleted=true;delete v.event;}});
+ if(next.reminders)next.reminderJobs=reminderPlan(next).jobs;
+ return next;
+}
 function removeDemoPatients(){
  const ids=removableDemoPatients(db);if(!ids.length)return;
  if(!confirm('Retirer '+ids.length+' dossiers de démonstration et leurs rendez-vous fictifs ? Vos autres dossiers, paiements et historiques sont conservés.'))return;
- return execute(async()=>{const next=structuredClone(db);next.archivedPatients=[...new Set([...(next.archivedPatients||[]),...ids])];next.visits.forEach(v=>{if(ids.includes(v.p)){v.deleted=true;delete v.event;}});await save(next);page=1;detail=-1;notice=ids.length+' dossiers de démonstration retirés.'});
+ return execute(async()=>{const next=retireDemoData(db,ids);await save(next);page=1;detail=-1;notice=ids.length+' dossiers de démonstration retirés.'});
 }
 const btn=(name,action,cls='')=>`<button type="button" class="${cls}" onclick="${action}">${name}</button>`;
 const field=(label,html)=>`<label>${label}${html}</label>`;
@@ -614,6 +622,7 @@ function render(){
  ${field('Date du rendez-vous','<input type="date" name="d" max="9999-12-31">')}${field('Heure du rendez-vous','<input type="time" name="t">')}<details class="advanced"><summary>Motif, examens et tarif (facultatif)</summary>${plan()}</details></div>
  <div class="submitRow"><button class="primary">Enregistrer le patient</button>${btn('Fermer','go(1)')}</div>
  </form></details>`+(removableDemoPatients(db).length?'<div class="actionbar">'+btn('Retirer les dossiers Démo A/B/C','removeDemoPatients()','danger')+'</div>':'')+toolbar(db.patients.filter((_,i)=>patientVisible(i)).length);
+ if(!db.patients.some((_,i)=>patientVisible(i)))html+='<article><h2>Aucun patient</h2><p>Votre dossier est vide. Ajoutez votre premier patient fictif pour tester.</p>'+btn('+ Créer un dossier','go(1,-2)','primary')+'</article>';
  html+=db.patients.map((p,i)=>patientVisible(i)?`<article class="patient row" data-search="${searchText(i)}"><span class="number">${patientCode(i)}</span><div class="grow"><b>${esc(p)}</b><small>${esc([profile(i).phone,profile(i).town].filter(Boolean).join(' · '))}</small></div>${btn('Dossier','go(1,'+i+')')}${btn('Sans RDV','walkIn('+i+')')}${btn('+ RDV','go(2,'+i+')','primary')}</article>`:'').reverse().join('');
  }else if(page===8)html+=ratesPanel()+settings();
  else{
@@ -691,7 +700,7 @@ function valid(data){
  if(Array.isArray(data?.visits)&&data.visits.some(v=>v.payments&&(!Array.isArray(v.payments)||v.payments.some(x=>!isPrice(x.amount)||typeof x.date!=='string'||!methods.includes(x.method))||v.payments.reduce((s,x)=>s+x.amount,0)>v.paid)))return false;
  if(data?.included!==undefined&&(!Array.isArray(data.included)||!data.included.every(i=>exams.includes(i))))return false;
  if(data?.rates!==undefined&&(!Array.isArray(data.rates)||![4,5].includes(data.rates.length)||!data.rates.every(x=>x===null||isPrice(x))))return false;
- return Array.isArray(data?.patients)&&data.patients.length&&data.patients.every(p=>typeof p==='string')&&Array.isArray(data.visits)&&data.visits.every(v=>(v.exams===undefined||(Array.isArray(v.exams)&&v.exams.every(i=>exams.includes(i))))&&Number.isInteger(v.p)&&data.patients[v.p]&&Number.isInteger(v.s)&&states[v.s]&&Number.isInteger(v.k)&&types[v.k]&&validDate(v.d)&&validTime(v.t)&&[v.fee,v.paid].every(isPrice)&&v.fee>=v.paid&&v.paid>=0);
+ return Array.isArray(data?.patients)&&data.patients.every(p=>typeof p==='string')&&Array.isArray(data.visits)&&data.visits.every(v=>(v.exams===undefined||(Array.isArray(v.exams)&&v.exams.every(i=>exams.includes(i))))&&Number.isInteger(v.p)&&data.patients[v.p]&&Number.isInteger(v.s)&&states[v.s]&&Number.isInteger(v.k)&&types[v.k]&&validDate(v.d)&&validTime(v.t)&&[v.fee,v.paid].every(isPrice)&&v.fee>=v.paid&&v.paid>=0);
 }
 async function execute(task){
  if(busy)return;
@@ -838,6 +847,9 @@ async function start(){
  const stored=JSON.parse(original);
  if(!valid(stored))throw Error();
  db=stored;
+ // Automatically retire only unmodified bundled example dossiers on this device.
+ const ids=removableDemoPatients(stored);
+ if(ids.length){const clean=retireDemoData(stored,ids);if(localStorage.getItem(localKey)!==original)throw Error('Données locales modifiées. Rechargez.');const encoded=JSON.stringify(clean);localStorage.setItem(localKey,encoded);original=encoded;db=clean;}
  }
  restoreView(false);
  try{if(sessionStorage.getItem(tabKey+'.login')){sessionStorage.removeItem(tabKey+'.login');restoreView(true);page=8}}catch{}
