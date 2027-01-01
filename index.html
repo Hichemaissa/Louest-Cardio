@@ -23,14 +23,53 @@ form .choices input,form[data-op=patient] .choices input{width:18px;height:18px;
 .manage input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:#007a74}
 .manage .entry:has(:checked){background:#fff4f4}.manage button{white-space:normal}.manage button:disabled{opacity:.55;cursor:default}
 .manage .row{margin-top:12px}
+:root{--sea:#006d68;--ink:#102f43;--line:#d9e4ea}
+body{background:#f1f5f8;font-family:system-ui,Arial,sans-serif}
+main{padding:24px clamp(14px,3vw,44px) 60px;max-width:1430px}
+aside h2{letter-spacing:-.5px}nav button{font-size:14px;display:flex;align-items:center;gap:9px}nav button svg{margin:0;flex:none}
+nav em,.badge{font-size:12px;padding:2px 8px;border-radius:20px;background:#d3f4ef;color:#07514e;font-style:normal;margin-left:auto}
+nav .section{font-size:11px;letter-spacing:1.7px;color:#92b6c9;margin:15px 12px 2px}
+h1{font-size:clamp(22px,3vw,32px);margin:20px 0 14px}
+header{border-bottom:1px solid var(--line);padding-bottom:14px}
+header small{color:#885016;font-size:11px}
+article,form,.manage{box-shadow:0 3px 8px #10304005;border-radius:13px}
+button,input,select{min-height:42px}button{font-size:14px}
+button:focus-visible,summary:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid #139d9680;outline-offset:2px}
+button:active{transform:translateY(1px)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:18px 0}
+.week button{padding:9px 0;background:white;border:1px solid var(--line);display:grid;justify-items:center;gap:2px;color:#375568}
+.week strong{font-size:20px}.week span{font-size:12px}.week .chosen{background:#006d68;color:white;border-color:transparent}
+.week .chosen small{color:#d6fff8}.week .now{box-shadow:inset 0 -4px #40bdaa}
+.stats article{border-top:3px solid #21a090;padding:14px}.stats article:first-child{background:var(--ink);color:white;border-color:var(--ink)}.stats article:first-child small{color:#b4d9e7}.stats article:last-child{border-top-color:#de964d}
+.stats b{font-size:clamp(17px,1.8vw,25px)}
+.slot{border-left:4px solid #95b5d5}.status1{border-left-color:#dfa435}.status2{border-left-color:#6a62bf}.status3{border-left-color:#21a090}.status4{border-left-color:#b1b9c2}
+.slot time{min-width:62px;font-variant-numeric:tabular-nums}.s2{background:#ebe8fe;color:#5044a1}
+.slot form,.patient form{background:#f6fafc;padding:12px}
+.slot .tariff{font-size:14px}.slot summary{font-size:13px}
+.actionbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.actionbar input{margin:0;flex:1;min-width:145px}.actionbar select{width:auto;margin:0}
+.actionbar button,.row button{white-space:normal}
+.new{margin:14px 0}.new>summary{display:inline-block;color:white;background:#007a74;border-radius:9px;padding:11px 16px}
+.new[open]>summary{background:#153947}
+.number{font-variant-numeric:tabular-nums;background:#e6eff6;border-radius:7px;padding:4px 8px;color:#28516a}
+input[type=date],input[type=time],input[type=month]{max-width:100%;min-width:0}
+textarea{min-height:98px;resize:vertical}
+.ledger{display:grid;grid-template-columns:1fr auto;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.ledger b{font-variant-numeric:tabular-nums}
+#paper{display:none}
+#error:not(:empty){position:sticky;top:6px;background:#fff4e6;border:1px solid #eed8be;padding:10px;border-radius:9px;z-index:5}
+[hidden]{display:none!important}
+@media screen and (min-width:850px){aside{padding:26px 15px}nav{margin-top:12px;gap:3px;position:sticky;top:12px;max-height:calc(100vh - 24px)}nav button{padding:10px 12px}.stats{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}}
+@media screen and (max-width:849px){aside{padding:12px;position:sticky;top:0;z-index:8}aside h2{margin:0 0 7px;font-size:17px}aside h2 svg{height:22px}nav .section{display:none}nav button{padding:8px 10px;min-height:36px}nav{gap:1px}main{padding-top:14px}.week{gap:3px}.week small{font-size:10px}.week span{font-size:11px}.week strong{font-size:17px}.stats{grid-template-columns:1fr 1fr}.stats article:first-child:nth-last-child(5){grid-column:1/-1}article,form{padding:13px}#error:not(:empty){top:98px}.slot form label{flex-basis:100%}input[type=date]{width:100%}}
+@media print{.week,.actionbar,.manage,.new,nav,aside,#error{display:none!important}body.receipt main{display:none}body.receipt #paper{display:block}body{color:#111;background:white}main{padding:0}article{box-shadow:none}main:before{content:"Louest Cardio · Démonstration · Données fictives"}}
 </style></head><body>
 <aside><h2><svg width="36" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h2><nav></nav></aside>
 <main><header class="row"><small>DÉMO · DONNÉES FICTIVES UNIQUEMENT</small><button id="account"></button></header>
-<div id="error" role="alert"></div><div id="view"></div></main>
+<div id="error" role="alert"></div><div id="view"></div></main><section id="paper"></section>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), view=$('#view');
-const pages=['Tableau de bord','Patients','Rendez-vous','Salle d’attente','Consultations','Examens cardiaques','Ordonnances','Facturation','Paramètres'];
+const pages=['Tableau de bord','Patients','Rendez-vous','Salle d’attente','Consultations','Examens cardiaques','Ordonnances','Caisse','Paramètres','Bilan'];
 const states=['Prévu','En attente','En consultation','Terminé','Annulé'];
 const types=['Consultation','ECG','Holter ECG','Échocardiographie','Contrôle'];
 const exams=[1,2,3];
@@ -50,7 +89,11 @@ const btn=(name,action,cls='')=>`<button type="button" class="${cls}" onclick="$
 const field=(label,html)=>`<label>${label}${html}</label>`;
 const options=a=>a.map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join('');
 const stat=(title,value)=>`<article><small>${title}</small><b>${value}</b></article>`;
-function go(i,id=-1){page=i;detail=id;$('#error').textContent='';render()}
+function go(i,id=-1){
+ const changed=i!==page||id!==detail;
+ page=i;detail=id;$('#error').textContent='';render();
+ if(changed&&typeof window!=='undefined')window.scrollTo(0,0);
+}
 $('#account').onclick=()=>go(8);
 const localKey='louest-cardio.demo.v1', tabKey=localKey+'.view', accessKey=localKey+'.access';
 let original=null;
@@ -198,56 +241,196 @@ function restoreAppointment(id){
  return execute(async()=>{
  const next=structuredClone(db),v=next.visits[id];
  if(!v?.deleted)return;
- if(v.s!==4&&occupied(next,v.d,v.t))throw Error('Ce créneau est déjà réservé. Le rendez-vous reste dans la corbeille.');
+ if(!v.walkIn&&v.s!==4&&occupied(next,v.d,v.t))throw Error('Ce créneau est déjà réservé. Le rendez-vous reste dans la corbeille.');
+ if(v.walkIn&&v.s===1&&next.visits.some(x=>!x.deleted&&x.p===v.p&&x.d===v.d&&[1,2].includes(x.s)))throw Error('Patient déjà présent dans la file.');
  delete v.deleted;
  await save(next);
  day=v.d;
  notice='Rendez-vous restauré le '+date(day)+' à '+v.t+'.';
  });
 }
-function occupied(data,d,t){return data.visits.some(v=>!v.deleted&&v.s!==4&&v.d===d&&v.t===t)}
+function occupied(data,d,t){return data.visits.some(v=>!v.walkIn&&!v.deleted&&v.s!==4&&v.d===d&&v.t===t)}
+
+const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2 M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0','M3 5h18v16H3z M3 10h18M7 3v4M17 3v4M8 15h3','M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l4 2','M7 4H4v17h16V4h-3M8 3h8v4H8zM8 12h8M8 16h5','M2 12h5l3-9 4 18 3-9h5','M5 3h14v18H5zM9 9h6M12 6v6M9 16h6','M3 5h18v14H3zM3 10h18M7 15h4','M3 6h18M3 12h18M3 18h18M8 4v4M16 10v4M10 16v4','M3 3v18h18M7 16v-4M12 16V6M17 16V9'];
+function navigation(){
+ const waiting=db.visits.filter(v=>!v.deleted&&v.d===day&&v.s===1).length;
+ const groups={0:'ACCUEIL',4:'CABINET',7:'GESTION'};
+ return [0,1,2,3,4,5,6,7,9,8].map(i=>secretary&&[4,5,6].includes(i)?'':(groups[i]?'<span class="section">'+groups[i]+'</span>':'')+
+ btn('<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>'+pages[i]+(i===3&&waiting?'<em>'+waiting+'</em>':''),'go('+i+')',i===page?'active':'')).join('');
+}
+function offset(d,n){
+ const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);
+ return x.toISOString().slice(0,10);
+}
+function selectDay(d){day=d;detail=-1;render()}
+function week(visits){
+ const first=offset(day,-((new Date(day+'T12:00:00Z').getUTCDay()+1)%7));
+ return '<div class="week">'+['Sam','Dim','Lun','Mar','Mer','Jeu','Ven'].map((name,i)=>{
+ const d=offset(first,i),n=visits.filter(v=>v.d===d&&v.s!==4).length;
+ return btn('<span>'+name+'</span><strong>'+d.slice(-2)+'</strong><small>'+n+' RDV</small>',"selectDay('"+d+"')",(day===d?'chosen ':'')+(today()===d?'now':''));
+ }).join('')+'</div>';
+}
+function profile(i){return db.profiles?.[i]||{}}
+function patientCode(i){return 'P'+String(i+1).padStart(5,'0')}
+function input(name,value='',kind='text',more=''){
+ return '<input type="'+kind+'" name="'+name+'" value="'+esc(value)+'" '+more+'>';
+}
+function profileInputs(x={}){
+ return field('Naissance',input('birth',x.birth,'date','max="'+today()+'"'))+
+ field('Téléphone fictif',input('phone',x.phone,'tel','maxlength="22" placeholder="05•• •• •• ••"'))+
+ field('Commune / wilaya',input('town',x.town,'text','maxlength="60" placeholder="Oran"'))+
+ field('Couverture', '<select name="cover">'+['Non précisée','CNAS','CASNOS','Autre'].map(t=>'<option '+(x.cover===t?'selected':'')+'>'+t+'</option>').join('')+'</select>');
+}
+function storeProfile(data,i,f){
+ if(f.birth&&f.birth>today())throw Error('Date de naissance future.');
+ const x={};
+ for(const key of ['birth','phone','town','cover'])x[key]=String(f[key]||'').trim();
+ data.profiles={...data.profiles,[i]:x};
+}
+function folder(i,visits){
+ const x=profile(i),history=visits.filter(v=>v.p===i).reverse();
+ const due=history.reduce((n,v)=>n+(v.s===3?v.fee-v.paid:0),0);
+ return '<article><div class="row between"><h2>'+patientCode(i)+' · '+esc(db.patients[i])+'</h2>'+btn('Retour à la liste','go(1)')+btn('Sans rendez-vous','walkIn('+i+')')+btn('+ Rendez-vous','go(2,'+i+')','primary')+'</div>'+
+ '<p>'+[x.birth&&date(x.birth),x.phone,x.town,x.cover].filter(Boolean).map(esc).join(' · ')+'</p>'+
+ '<details><summary>Modifier la fiche administrative</summary><form data-op="profile" data-id="'+i+'">'+field('Nom et prénom fictifs',input('alias',db.patients[i],'text','required maxlength="48"'))+profileInputs(x)+'<button>Enregistrer</button></form></details>'+
+ '<hr><div class="row between"><b>Historique des visites</b><span class="pill">Reste dû · '+money(due)+'</span></div>'+
+ (history.map(v=>'<hr><div class="row"><b>'+date(v.d)+' · '+v.t+'</b><span class="pill s'+v.s+'">'+states[v.s]+'</span>'+btn(v.s===3?'Caisse':'Planning','openVisit('+(v.s===3?7:2)+','+v.i+')')+'</div>'+summary(v)+'<div class="tariff">'+showPrice(v)+'</div>'+(!secretary?'<p>'+esc(v.note)+'</p>'+acts(v).filter(k=>v.reports?.[k]).map(k=>'<p><b>'+types[k]+'</b> '+esc(v.reports[k])+'</p>').join(''):'')).join('')||'<p>Aucun rendez-vous</p>')+'</article>';
+}
+function openVisit(section,id){
+ day=db.visits[id].d;go(section);
+ const target=document.getElementById('visit'+id);
+ if(target){target.scrollIntoView({block:'center'});target.focus({preventScroll:true})}
+}
+function normalizeSearch(value){return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s.-]/g,'')}
+function filterRows(){
+ const key=normalizeSearch($('#lookup').value),status=$('#byStatus')?.value||'';
+ let count=0;
+ for(const row of view.querySelectorAll('[data-search]')){
+ row.hidden=!normalizeSearch(row.dataset.search).includes(key)||(status==='due'?row.dataset.due!=='true':!!status&&row.dataset.state!==status);
+ if(!row.hidden)count++;
+ }
+ $('#resultCount').textContent=count+' résultat'+(count!==1?'s':'');
+}
+function searchText(i){
+ const p=profile(i);
+ return esc([patientCode(i),db.patients[i],p.phone,p.town].join(' '));
+}
+function toolbar(n){
+ return '<div class="actionbar"><input id="lookup" aria-label="Rechercher" type="search" placeholder="Nom, dossier, téléphone ou ville" oninput="filterRows()">'+
+ ([0,2,7].includes(page)?'<select id="byStatus" aria-label="Filtrer" onchange="filterRows()"><option value="">Tous</option>'+(page===7?'<option value="due">Reste à payer</option>':options(states))+'</select>':'')+'<small id="resultCount">'+n+' résultat(s)</small></div>';
+}
+const methods=['Espèces','Carte CIB / Edahabia','Virement','Chèque'];
+function payments(v){
+ const lines=v.payments||[];
+ const old=v.paid-lines.reduce((s,r)=>s+r.amount,0);
+ return (old>0?[{date:'',method:'Ancien règlement',amount:old}]:[]).concat(lines);
+}
+function paymentLines(v){
+ return payments(v).map(r=>'<div class="ledger"><span>'+esc(r.date?date(r.date):'Date inconnue')+' · '+esc(r.method)+'</span><b>'+money(r.amount)+'</b></div>').join('');
+}
+function walkIn(p){
+ if(!confirm('Ajouter '+db.patients[p]+' à la salle d’attente de ce jour, sans rendez-vous ?'))return;
+ return execute(async()=>{
+ const next=structuredClone(db),d=today();
+ if(next.visits.some(v=>!v.deleted&&v.p===p&&v.d===d&&[0,1,2].includes(v.s)))throw Error('Ce patient est déjà inscrit aujourd’hui. Utilisez son rendez-vous existant.');
+ const time=new Date().toLocaleTimeString('fr-FR',{timeZone:'Africa/Algiers',hour:'2-digit',minute:'2-digit'});
+ const row={...visit(p,d,time,0,1),arrived:Date.now(),walkIn:true};
+ if(rate(0)!==''){row.fee=rate(0);row.priced=true}
+ next.visits.push(row);await save(next);day=d;page=3;detail=-1;notice='Patient ajouté à la file du jour.';
+ });
+}
+function printVisit(i){
+ if(secretary)return;
+ const v=db.visits[i];
+ $('#paper').innerHTML='<h2>Louest Cardio · Compte rendu de visite</h2><b>DÉMONSTRATION · SANS VALEUR MÉDICALE</b><hr><p>'+patientCode(v.p)+' · '+esc(db.patients[v.p])+' · '+date(v.d)+'</p>'+summary(v)+
+ '<h3>Consultation</h3><p>'+esc(v.note||'Non renseignée')+'</p>'+acts(v).map(k=>'<h3>'+types[k]+'</h3><p>'+esc(v.reports?.[k]||'Non renseigné')+'</p>').join('');
+ printPaper();
+}
+function receipt(i){
+ const v=db.visits[i];
+ $('#paper').innerHTML='<h2>Louest Cardio · Cabinet de cardiologie</h2><b>DÉMONSTRATION · SANS VALEUR COMPTABLE</b><hr><h1>Relevé de paiement nº '+(i+1)+'</h1><p>'+patientCode(v.p)+' · '+esc(db.patients[v.p])+'</p><p>Visite du '+date(v.d)+' à '+v.t+'</p>'+summary(v)+'<hr>'+paymentLines(v)+'<hr><p>Total · '+money(v.fee)+'</p><p>Réglé · '+money(v.paid)+'</p><h2>Solde · '+money(v.fee-v.paid)+'</h2>';
+ printPaper();
+}
+function printPaper(){
+ document.body.classList.add('receipt');
+ try{window.print()}finally{document.body.classList.remove('receipt');$('#paper').innerHTML=''}
+}
+let monthly=true;
+function report(visits){
+ const period=monthly?day.slice(0,7):day;
+ const done=visits.filter(v=>v.s===3),rows=done.filter(v=>v.d.startsWith(period));
+ const entries=done.flatMap(payments),posted=entries.filter(r=>r.date.startsWith(period));
+ const sum=(a,key)=>a.reduce((n,x)=>n+x[key],0);
+ const undated=sum(entries.filter(r=>!r.date),'amount');
+ return '<div class="actionbar">'+btn('Jour','monthly=false;render()',monthly?'':'primary')+btn('Mois','monthly=true;render()',monthly?'primary':'')+
+ '<input aria-label="Période" type="'+(monthly?'month':'date')+'" value="'+period+'" onchange="if(this.value)selectDay(this.value+(monthly?\'-01\':\'\'))">'+btn('Imprimer','window.print()')+'</div>'+
+ '<h2>'+(monthly?period.split('-').reverse().join('/'):date(day))+'</h2><div class="stats">'+stat('Visites terminées',rows.length)+stat('Facturé',money(sum(rows,'fee')))+stat('Reste sur ces visites',money(sum(rows,'fee')-sum(rows,'paid')))+stat('Encaissé sur la période',money(sum(posted,'amount')))+'</div>'+
+ '<article><h2>Encaissements par date de paiement</h2>'+methods.map(m=>'<div class="ledger"><span>'+m+'</span><b>'+money(sum(posted.filter(r=>r.method===m),'amount'))+'</b></div>').join('')+
+ (undated?'<small>Historique sans date de paiement, exclu des encaissements périodiques · '+money(undated)+'</small>':'')+'</article>'+
+ '<article><h2>Activité par date de visite</h2>'+['Consultation','Contrôle','Examens seuls',...types.slice(1,4)].map((t,i)=>'<div class="ledger"><span>'+t+'</span><b>'+rows.filter(v=>i<3?reason(v)===t:acts(v).includes(i-2)).length+'</b></div>').join('')+'<small>Une visite peut comporter plusieurs examens. Tarifs non définis · '+rows.filter(v=>!priced(v)).length+'</small></article>'+
+ '<h2>Soldes à recouvrer · toutes les dates</h2>'+ (done.filter(v=>v.fee>v.paid).map(v=>'<article class="row between"><b>'+esc(db.patients[v.p])+'</b>'+date(v.d)+' · '+money(v.fee-v.paid)+btn('Encaisser','openVisit(7,'+v.i+')')+'</article>').join('')||'<article>Aucun solde en attente.</article>');
+}
+function moveForm(v){
+ return '<details><summary>Reporter le rendez-vous</summary><form data-op="move" data-id="'+v.i+'">'+field('Nouvelle date',input('d',v.d,'date','required max="9999-12-31"'))+field('Nouvelle heure',input('t',v.t,'time','required'))+'<button>Confirmer le report</button></form></details>';
+}
+function arrival(v){return v.arrived?new Date(v.arrived).toLocaleTimeString('fr-FR',{timeZone:'Africa/Algiers',hour:'2-digit',minute:'2-digit'}):v.t}
+function queueSort(a,b){return (b.s-a.s)||arrival(a).localeCompare(arrival(b))||((a.arrived||0)-(b.arrived||0))}
 
 function render(){
  rememberView();
  $('#account').textContent=(token?'Cloud · ':'Sur cet appareil · ')+(secretary?'Secrétariat':'Médecin');
- $('nav').innerHTML=pages.map((x,i)=>secretary&&[4,5,6].includes(i)?'':btn(x,'go('+i+')',page===i?'active':'')).join('');
+ $('nav').innerHTML=navigation();
+ $('nav').querySelector?.('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
  let html='<h1>'+pages[page]+'</h1>';
  const allVisits=db.visits.map((v,i)=>({...v,i})).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
  const visits=allVisits.filter(v=>!v.deleted);
  let list=visits.filter(v=>v.d===day);
- if([0,2,3,7].includes(page))html+=`<div class="row between"><input aria-label="Journée" type="date" value="${day}" onchange="day=this.value||today();render()">${btn('Aujourd’hui','day=today();render()')}${page!==2?btn('+ Rendez-vous','go(2)','primary'):''}</div>`;
+ if(page===0)html+='<div class="actionbar">'+btn('+ Nouveau patient','go(1,-2)','primary')+btn('Salle d’attente','go(3)')+btn('Ouvrir la caisse','go(7)')+'</div>';
+ if([0,2,3,7].includes(page))html+=`<div class="row between"><input aria-label="Journée" type="date" value="${day}" onchange="selectDay(this.value||today())">${btn('Aujourd’hui','selectDay(today())')}${page!==2?btn('+ Rendez-vous','go(2,-2)','primary'):''}</div>`;
+ if([0,2].includes(page))html+='<div class="row between">'+btn('‹ 7 jours','selectDay(offset(day,-7))')+'<b>'+date(day)+'</b>'+btn('7 jours ›','selectDay(offset(day,7))')+'</div>'+week(visits);
  if(page===0||page===7){
  const count=s=>list.filter(v=>v.s===s).length,sum=f=>list.filter(v=>v.s===3).reduce((n,v)=>n+v[f],0);
- html+='<div class="stats">'+(page===0?stat('Rendez-vous',list.length-count(4))+stat('En attente',count(1))+stat('Terminés',count(3)):stat('Facturé',money(sum('fee'))))+stat('Réglé',money(sum('paid')))+stat('Reste dû',money(sum('fee')-sum('paid')))+'</div>';
- html+=page===0?'<h2>Planning du '+date(day)+'</h2>':btn('Imprimer le journal','print()');
+ html+='<div class="stats">'+(page===0?stat('Rendez-vous',list.length-count(4))+stat('En attente',count(1))+stat('Terminés',count(3)):stat('Facturé',money(sum('fee'))))+stat('Réglé sur ces visites',money(sum('paid')))+stat('Reste dû',money(sum('fee')-sum('paid')))+'</div>';
+ html+=page===0?'<h2>Planning du '+date(day)+'</h2>':'<h2>Visites du '+date(day)+'</h2>'+btn('Imprimer le journal','print()')+btn('Bilan et impayés','go(9)');
  }
  if([1,2,7].includes(page))html+=btn("Gérer les tarifs","go(8)");
- if(page===1){
- html+=`<form data-op="patient">${field('Nom du patient fictif','<input name="alias" maxlength="48" required placeholder="Ex. Démo D">')}
+ if(page===9)html+=report(visits);
+ else if(page===1&&detail>=0&&db.patients[detail])html+=folder(detail,visits);
+ else if(page===1){
+ html+=`<details class="new" ${detail===-2?'open':''}><summary>+ Nouveau patient</summary><form data-op="patient">${field('Nom du patient fictif','<input name="alias" maxlength="48" required placeholder="Ex. Démo D">')}
+ ${profileInputs()}
  ${field('Date du rendez-vous','<input type="date" name="d" max="9999-12-31">')}
  ${field('Heure du rendez-vous','<input type="time" name="t">')}
  ${plan()}
  <button class="primary">Ajouter</button>
  <small>Pour réserver, indiquez la date et l’heure. Pour créer le dossier seul, laissez la date et l’heure vides et gardez les choix par défaut.</small></form>
- <input type="search" aria-label="Recherche" placeholder="Rechercher un dossier…" oninput="filterPatients(this.value)">`;
- html+=db.patients.map((p,i)=>`<article class="patient"><div class="row between"><b>#${i+1} · ${esc(p)}</b>${btn('Dossier','go(1,'+i+')')}${btn('+ RDV','go(2,'+i+')')}</div>
- ${detail===i?visits.filter(v=>v.p===i).map(v=>'<hr>'+date(v.d)+' · '+v.t+' · '+summary(v)+' · '+states[v.s]+' · '+showPrice(v)+(!secretary?'<p>'+esc(v.note)+'</p>'+acts(v).filter(k=>v.reports?.[k]).map(k=>'<p><b>'+types[k]+'</b> '+esc(v.reports[k])+'</p>').join(''):'')).join('')||'Aucun rendez-vous':''}</article>`).join('');
+ </details>`+toolbar(db.patients.length);
+ html+=db.patients.map((p,i)=>`<article class="patient row" data-search="${searchText(i)}"><span class="number">${patientCode(i)}</span><div class="grow"><b>${esc(p)}</b><small>${esc([profile(i).phone,profile(i).town].filter(Boolean).join(' · '))}</small></div>${btn('Dossier','go(1,'+i+')')}${btn('Sans RDV','walkIn('+i+')')}${btn('+ RDV','go(2,'+i+')','primary')}</article>`).reverse().join('');
  }else if(page===8)html+=ratesPanel()+settings();
  else{
  if(page===2)html+=appointmentTools(list,allVisits.filter(v=>v.deleted));
- if(page===2)html+=`<form data-op="book">${field('Patient','<select name="p">'+options(db.patients)+'</select>')}${field('Heure · '+date(day),'<input type="time" name="t" required>')}${plan()}<button class="primary">Réserver</button></form>`;
- if(page===3)list=list.filter(v=>v.s===1);
+ if(page===2)html+=`<details class="new" ${detail!==-1?'open':''}><summary>+ Nouveau rendez-vous</summary><form data-op="book">${field('Patient','<select name="p">'+options(db.patients.map((name,i)=>patientCode(i)+' · '+name+(profile(i).birth?' · '+date(profile(i).birth):'')))+'</select>')}${field('Heure · '+date(day),'<input type="time" name="t" required>')}${plan()}<button class="primary">Réserver</button></form></details>`;
+ if(page===3){
+ html+=btn('+ Sans rendez-vous · patients','go(1)');
+ list=list.filter(v=>[1,2].includes(v.s)).sort(queueSort);
+ html+='<h2>En consultation et en attente · '+date(day)+'</h2><small>Ordre d’arrivée. À défaut, heure du rendez-vous.</small>';
+ }
  if([4,5,6].includes(page))list=visits.filter(v=>[2,3].includes(v.s)&&(page!==5||acts(v).length>0)).reverse();
  if(page===7)list=list.filter(v=>v.s===3);
- html+=list.map(card).join('')||'<article>Aucune entrée. Vérifiez la date ou le statut du rendez-vous.</article>';
+ if([4,5,6].includes(page))list.sort((a,b)=>(a.s-b.s));
+ if(list.length)html+=toolbar(list.length);
+ html+=list.map((v,i)=>card(v,i)).join('')||'<article>Aucune entrée. Vérifiez la date ou le statut du rendez-vous.</article>';
  }
  view.innerHTML=(notice?'<p role="status" class="tariff">'+esc(notice)+'</p>':'')+html;notice='';
  if(page===2&&detail>=0)$('[name=p]').value=detail;
 }
-function filterPatients(q){document.querySelectorAll('.patient').forEach(el=>el.hidden=!el.querySelector('b').textContent.toLowerCase().includes(q.trim().toLowerCase()))}
-function card(v){
+
+function card(v,position){
  const i=v.i;
- let content=`<div class="row"><time>${v.t}</time><div class="grow"><b>${esc(db.patients[v.p])}</b><small>${date(v.d)} · ${summary(v)}</small></div><span class="pill s${v.s}">${states[v.s]}</span></div>`;
+ let content=`<div class="row"><time>${v.t}</time><div class="grow"><b>${esc(db.patients[v.p])}</b> <span class="number">${patientCode(v.p)}</span><small>${date(v.d)} · ${summary(v)}</small></div><span class="pill s${v.s}">${states[v.s]}</span></div>`;
+ if(v.walkIn)content+='<span class="badge">Sans rendez-vous</span>';
+ if(page===3)content+='<small>'+(v.s===2?'En cours':'Rang '+(position+1-(db.visits.some(x=>x.s===2&&x.d===day)?1:0)))+' · '+(v.arrived?'Arrivée à ':'Prévu à ')+arrival(v)+'</small>';
+ if([0,2,3].includes(page)&&v.s===0)content+=moveForm(v);
  content+='<div class="tariff">'+showPrice(v)+'</div>';
  if([0,2,3,4].includes(page)&&v.s!==4){
  content+='<details><summary>Modifier la visite, les examens et le tarif</summary><form data-op="plan" data-lock="'+(priced(v)?'yes':'no')+'" data-id="'+i+'">'+plan(v)+'<button class="primary">Enregistrer la visite</button></form></details>';
@@ -257,9 +440,12 @@ function card(v){
  if(v.s<3)content+=btn(['Arrivée','Commencer','Terminer'][v.s],'transition('+i+','+(v.s+1)+')','primary');
  if(v.s<2)content+=btn('Annuler','transition('+i+',4)','danger');
  if(page===2&&removable(v))content+=btn('Supprimer','removeAppointments(['+i+'])','danger');
- if(v.s===3)content+=btn('Caisse','go(7)');
+ if(v.s===3)content+=btn('Caisse','openVisit(7,'+i+')');
+ if(v.s===2&&!secretary)content+=btn('Ouvrir la consultation','openVisit(4,'+i+')');
  content+='</div>';
  }
+ if([4,5,6].includes(page)&&!secretary)content+='<div class="actionbar">'+btn('Dossier','go(1,'+v.p+')')+(page!==4?btn('Consultation','openVisit(4,'+i+')'):'')+(page!==5&&acts(v).length?btn('Examens','openVisit(5,'+i+')'):'')+(page!==6?btn('Ordonnance','openVisit(6,'+i+')'):'')+(v.s===2?btn('Terminer','transition('+i+',3)','primary'):btn('Caisse','openVisit(7,'+i+')'))+'</div>';
+ if([4,5].includes(page)&&!secretary)content+=btn('Imprimer le compte rendu','printVisit('+i+')');
  if(page===5&&!secretary){
  content+='<form data-op="reports" data-id="'+i+'">'+acts(v).map(k=>field('Compte rendu fictif · '+types[k],'<textarea name="report'+k+'" maxlength="1800">'+esc(v.reports?.[k]??'')+'</textarea>')).join('')+'<button>Enregistrer les comptes rendus</button></form>';
  }
@@ -269,11 +455,12 @@ function card(v){
  }
  if(page===7){
  content+='<p>Visite #'+(i+1)+' · Déjà réglé '+money(v.paid)+'</p>';
+ content+=paymentLines(v)+(priced(v)?btn('Imprimer le relevé','receipt('+i+')'):'');
  const value=priced(v)?v.fee:estimate(v.k===0||v.k===4?[v.k,...acts(v)]:acts(v));
  content+='<form data-op="bill" data-id="'+i+'">'+field('Total (DA)',priceInput('fee',value,true,v.paid))+field('Nouveau versement (DA)',priceInput('amount',0,true))+
- btn('Tout régler','settle(this.form)')+'<button class="primary">Valider</button><output aria-live="polite">'+(value===''?'Indiquez le tarif.':'Reste après versement · '+money(value-v.paid))+'</output></form>';
+ field('Mode de paiement','<select name="method">'+options(methods)+'</select>')+btn('Tout régler','settle(this.form)')+'<button class="primary">Valider</button><output aria-live="polite">'+(value===''?'Indiquez le tarif.':'Reste après versement · '+money(value-v.paid))+'</output></form>';
  }
- return '<article>'+content+'</article>';
+ return '<article tabindex="-1" id="visit'+i+'" class="slot status'+v.s+'" data-state="'+v.s+'" data-due="'+(v.fee>v.paid)+'" data-search="'+searchText(v.p)+'">'+content+'</article>';
 }
 const base='https://jfyisxycvmzofbqxjjrg.supabase.co',apikey='sb_publishable_3hAsu_mU4YsVVb72nq6Bzg_IVRUX7Yr';
 function settings(){
@@ -289,6 +476,8 @@ async function post(path,body,auth){
 }
 const rpc=(auth,body)=>post('/rest/v1/rpc/cardio_demo',body,auth);
 function valid(data){
+ if(data?.profiles&&Object.values(data.profiles).some(x=>!x||['phone','town','cover','birth'].some(k=>typeof x[k]!=='string')))return false;
+ if(Array.isArray(data?.visits)&&data.visits.some(v=>v.payments&&(!Array.isArray(v.payments)||v.payments.some(x=>!isPrice(x.amount)||typeof x.date!=='string'||!methods.includes(x.method))||v.payments.reduce((s,x)=>s+x.amount,0)>v.paid)))return false;
  if(data?.included!==undefined&&(!Array.isArray(data.included)||!data.included.every(i=>exams.includes(i))))return false;
  if(data?.rates!==undefined&&(!Array.isArray(data.rates)||![4,5].includes(data.rates.length)||!data.rates.every(x=>x===null||isPrice(x))))return false;
  return Array.isArray(data?.patients)&&data.patients.length&&data.patients.every(p=>typeof p==='string')&&Array.isArray(data.visits)&&data.visits.every(v=>(v.exams===undefined||(Array.isArray(v.exams)&&v.exams.every(i=>exams.includes(i))))&&Number.isInteger(v.p)&&data.patients[v.p]&&Number.isInteger(v.s)&&states[v.s]&&Number.isInteger(v.k)&&types[v.k]&&typeof v.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(v.d)&&typeof v.t==='string'&&/^\d\d:\d\d$/.test(v.t)&&[v.fee,v.paid].every(Number.isSafeInteger)&&v.fee>=v.paid&&v.paid>=0);
@@ -318,7 +507,9 @@ function transition(i,s){
  if(s===4&&!confirm('Annuler ce rendez-vous ?'))return;
  execute(async()=>{
  const next=structuredClone(db);
+ if(s===1&&db.visits.some(v=>!v.deleted&&v.p===next.visits[i].p&&[1,2].includes(v.s)&&v.d===day))throw Error('Patient déjà présent dans la file.');
  if(s===2&&db.visits.some(v=>v.s===2&&v.d===day))throw Error('Une consultation est déjà ouverte.');
+ if(s===1)next.visits[i].arrived=Date.now();
  next.visits[i].s=s;await save(next);
  });
 }
@@ -350,9 +541,18 @@ view.onsubmit=e=>{
  const next=structuredClone(db),v=next.visits[f.dataset.id];
  if(op==='patient'){
  const alias=fields.alias.trim();
- if(!alias||db.patients.some(x=>x.toLowerCase()===alias.toLowerCase()))throw Error('Alias vide ou déjà utilisé.');
- next.patients.push(alias);
+ if(!alias)throw Error('Indiquez un nom fictif.');
+ if(db.patients.some((x,i)=>normalizeSearch(x)===normalizeSearch(alias)&&(!fields.birth||!profile(i).birth||profile(i).birth===fields.birth)))throw Error('Nom déjà utilisé. Vérifiez la fiche ou précisez les dates de naissance des homonymes.');
+ next.patients.push(alias);storeProfile(next,next.patients.length-1,fields);
  if(fields.d||fields.t||Number(fields.mode)||exams.some(i=>fields['exam'+i])||fields.fee)book(next,next.patients.length-1,fields.d,fields.t,fields);
+ }else if(op==='profile'){
+ const i=Number(f.dataset.id),alias=fields.alias.trim();
+ if(!alias||next.patients.some((x,j)=>i!==j&&normalizeSearch(x)===normalizeSearch(alias)&&(!fields.birth||!profile(j).birth||profile(j).birth===fields.birth)))throw Error('Nom fictif vide ou déjà utilisé.');
+ next.patients[i]=alias;storeProfile(next,i,fields);
+ }else if(op==='move'){
+ if(v.s!==0||v.deleted||!fields.d||!fields.t)throw Error('Ce rendez-vous ne peut pas être reporté.');
+ if((v.d!==fields.d||v.t!==fields.t)&&occupied(next,fields.d,fields.t))throw Error('Créneau déjà réservé.');
+ v.d=fields.d;v.t=fields.t;
  }else if(op==='book'){
  book(next,+fields.p,day,fields.t,fields);
  }else if(op==='plan'){
@@ -371,19 +571,24 @@ view.onsubmit=e=>{
  if(total<v.paid)throw Error('Le tarif est inférieur au montant déjà payé.');
  v.priced=true;
  if(paid>total)throw Error('Versement supérieur au solde.');
+ if(paid>v.paid)v.payments=[...(v.payments||[]),{date:today(),amount:paid-v.paid,method:methods[Number(fields.method||0)]||methods[0]}];
  v.fee=total;v.paid=paid;
  }else if(!secretary&&op==='reports'){
  v.reports={...v.reports};
  for(const k of acts(v))v.reports[k]=fields['report'+k].trim();
  }else if(!secretary&&['note','draft'].includes(op))v[op]=fields.body.trim();
  await save(next);
+ if(op==='profile')notice='Fiche mise à jour';
+ if(op==='move'){day=v.d;notice='Rendez-vous reporté au '+date(day)+' à '+v.t}
+ if(op==='book'){detail=-1;notice='Rendez-vous enregistré à '+fields.t}
+ if(op==='note'||op==='draft')notice='Document enregistré';
  if(op==='reports')notice='Comptes rendus enregistrés';
  if(op==='rates')notice='Tarifs enregistrés';
  if(op==='plan')notice='Visite enregistrée · '+showPrice(v);
  if(op==='price'||op==='bill')notice='Montant enregistré · '+showPrice(v);
  if(op==='patient'){
  detail=next.patients.length-1;
- if(fields.d){day=fields.d;page=2}
+ if(fields.d){day=fields.d;page=2;detail=-1;notice='Patient et rendez-vous enregistrés'}
  }
  });
 };
