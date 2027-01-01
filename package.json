@@ -1,6 +1,6 @@
 {
   "name": "louest-cardio",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -13,14 +13,16 @@
   },
   "build": {
     "appId": "com.louesttech.cardio",
-    "productName": "Louest Cardio Demo",
+    "productName": "Louest Cardio",
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.png"
     },
     "files": [
       "index.html",
       "main.cjs",
       "package.json"
-    ]
+    ],
+    "artifactName": "Louest-Cardio-${version}-Setup.${ext}"
   }
 }
