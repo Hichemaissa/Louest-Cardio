@@ -101,11 +101,21 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 function visit(p,d,t,k=0,s=0){return {p,d,t,k,s,note:'',draft:'',fee:0,paid:0}}
 function sample(){return {patients:['Démo A','Démo B','Démo C'],visits:[visit(0,today(),'09:00',0,3),visit(1,today(),'10:30',1,1),visit(2,today(),'11:00')]}}
 let db=sample(),page=0,day=today(),detail=-1,secretary=false,token='',revision=0,busy=false;
+const patientVisible=(i,data=db)=>!data.archivedPatients?.includes(i);
+const patientOptions=data=>data.patients.map((name,i)=>patientVisible(i,data)?'<option value="'+i+'">'+esc(patientCode(i)+' · '+name)+'</option>':'').join('');
+const demoNames=new Set(['Démo A','Démo B','Démo C']);
+function removableDemoPatients(data){return data.patients.map((name,i)=>({name,i})).filter(({name,i})=>demoNames.has(name)&&patientVisible(i,data)&&!data.profiles?.[i]&&!data.visits.some(v=>v.p===i&&(v.paid||v.fee||v.note||v.draft||Object.values(v.reports||{}).some(Boolean)))).map(x=>x.i)}
+function removeDemoPatients(){
+ const ids=removableDemoPatients(db);if(!ids.length)return;
+ if(!confirm('Retirer '+ids.length+' dossiers de démonstration et leurs rendez-vous fictifs ? Vos autres dossiers, paiements et historiques sont conservés.'))return;
+ return execute(async()=>{const next=structuredClone(db);next.archivedPatients=[...new Set([...(next.archivedPatients||[]),...ids])];next.visits.forEach(v=>{if(ids.includes(v.p)){v.deleted=true;delete v.event;}});await save(next);page=1;detail=-1;notice=ids.length+' dossiers de démonstration retirés.'});
+}
 const btn=(name,action,cls='')=>`<button type="button" class="${cls}" onclick="${action}">${name}</button>`;
 const field=(label,html)=>`<label>${label}${html}</label>`;
 const options=a=>a.map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join('');
 const stat=(title,value)=>`<article><small>${title}</small><b>${value}</b></article>`;
 function go(i,id=-1){
+ if(i===1&&id>=0&&!patientVisible(id))id=-1;
  const changed=i!==page||id!==detail;
  page=i;detail=id;$('#error').textContent='';render();
  if(changed&&i===10&&token)refreshLog();
@@ -297,7 +307,7 @@ function preferences(f){
 function markChanges(before,next,now=Date.now()){
  next.visits.forEach((v,i)=>{
  const old=before.visits[i];
- if(v.walkIn||v.deleted||![0,4].includes(v.s)){delete v.event;return}
+ if(!patientVisible(v.p,next)||v.walkIn||v.deleted||![0,4].includes(v.s)){delete v.event;return}
  const kind=!old?'booking':old.s!==4&&v.s===4?'cancel':old.deleted||v.d!==old.d||v.t!==old.t?'move':'';
  if(kind){
  v.rid=(old?.rid||0)+1;
@@ -310,7 +320,7 @@ function reminderPlan(data,now=Date.now()){
  const c=cfg(data),jobs=[],blocked=[];
  if(!c.enabled)return {jobs,blocked};
  data.visits.forEach((v,i)=>{
- if(v.deleted||v.walkIn||![0,4].includes(v.s))return;
+ if(!patientVisible(v.p,data)||v.deleted||v.walkIn||![0,4].includes(v.s))return;
  const ts=Date.parse(v.d+'T'+v.t+':00+01:00');
  if(!Number.isFinite(ts)||ts<=now)return;
  const p=data.profiles?.[v.p]||{},number=dzMobile(p.phone);
@@ -396,7 +406,7 @@ function remindersPanel(){
  const c=cfg(db),{jobs,blocked}=reminderPlan(db),log=new Map(deliveryLog.map(x=>[x.job_key,x.state]));
  const choose=(name,arr,val)=>'<select name="'+name+'">'+arr.map(([k,t])=>'<option value="'+k+'" '+(val===k?'selected':'')+'>'+t+'</option>').join('')+'</select>';
  const textArea=(key,title)=>field(title,'<textarea dir="auto" required name="'+key+'" maxlength="320">'+esc(c[key])+'</textarea>');
- const future=db.visits.map((v,i)=>({...v,i})).filter(v=>!v.deleted&&!v.walkIn&&v.s===0&&Date.parse(v.d+'T'+v.t+':00+01:00')>Date.now());
+ const future=db.visits.map((v,i)=>({...v,i})).filter(v=>patientVisible(v.p)&&!v.deleted&&!v.walkIn&&v.s===0&&Date.parse(v.d+'T'+v.t+':00+01:00')>Date.now());
  const demo=future.length?'<select aria-label="Rendez-vous à simuler" id="testVisit">'+future.map(v=>'<option value="'+v.i+'">'+esc(db.patients[v.p])+' · '+date(v.d)+' · '+v.t+'</option>').join('')+'</select>'+btn('Simuler sans envoyer',"previewReminder(Number(document.getElementById('testVisit').value))")+'<div id="previewResult" role="status"></div>':'Ajoutez un rendez-vous futur pour tester la planification.';
  const rows=jobs.filter(j=>!log.has(j.key));
  return '<article><span class="noticeTag">MODE TEST · aucun envoi réel depuis cette interface</span><h2 style="margin-top:12px">Rappels '+(c.channel==='wa'?'WhatsApp':'SMS')+'</h2><div class="reminderIntro"><div><small>Préférences</small><b>'+(c.enabled?'Actives':'Arrêtées')+'</b></div><div><small>RDV futurs</small><b>'+future.length+'</b></div><div><small>Rappels planifiés</small><b>'+rows.length+'</b></div><div><small>À corriger</small><b>'+blocked.length+'</b></div></div>'+
@@ -419,7 +429,7 @@ function remindersPanel(){
 
 icons.push('M5 17h14l-1-3V9a6 6 0 0 0-12 0v5z M10 20h4 M12 2v1');
 function navigation(){
- const waiting=db.visits.filter(v=>!v.deleted&&v.d===day&&v.s===1).length;
+ const waiting=db.visits.filter(v=>patientVisible(v.p)&&!v.deleted&&v.d===day&&v.s===1).length;
  const groups={0:'ACCUEIL',4:'CABINET',7:'GESTION'};
  return [0,1,2,3,10,4,5,6,7,9,8].map(i=>secretary&&[4,5,6].includes(i)?'':(groups[i]?'<span class="section">'+groups[i]+'</span>':'')+
  btn('<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>'+pages[i]+(i===3&&waiting?'<em>'+waiting+'</em>':''),'go('+i+')',i===page?'active':'')).join('');
@@ -454,9 +464,10 @@ function newBooking(){day=today();go(2,-2)}
 function editConsent(i){go(1,i);const e=$('#profileEdit');if(e){e.open=true;e.scrollIntoView({block:'center'});e.querySelector('[name=phone]')?.focus({preventScroll:true})}}
 function togglePatientBooking(f){const check=f.elements.bookNow.checked;f.querySelector('#patientBooking').hidden=!check;f.elements.d.required=check;f.elements.t.required=check;if(check){const n=nextSlot();if(!f.elements.d.value)f.elements.d.value=n.d;if(!f.elements.t.value)f.elements.t.value=n.t;updatePrice(f)}}
 function bookingPanel(){
- const p=detail>=0?detail:0;const d=day;const info=appointmentInfo(p,d,'');
+ if(!db.patients.some((_,i)=>patientVisible(i)))return '<article><p>Aucun dossier actif. Créez un patient avant de réserver.</p>'+btn('+ Nouveau patient','go(1,-2)','primary')+'</article>';
+ const p=detail>=0&&patientVisible(detail)?detail:db.patients.findIndex((_,i)=>patientVisible(i));const d=day;const info=appointmentInfo(p,d,'');
  return '<details class="new" '+(detail!==-1?'open':'')+'><summary>+ Nouveau rendez-vous</summary><form class="guided" data-op="book"><h3 class="full">1 · Patient et créneau</h3>'+
- field('Patient','<select name="p" required>'+options(db.patients.map((name,i)=>patientCode(i)+' · '+name))+'</select>')+
+ field('Patient','<select name="p" required>'+patientOptions(db)+'</select>')+
  '<div class="row"><small>Patient absent de la liste ?</small>'+btn('+ Créer un patient','go(1,-2)')+'</div>'+
  field('Date du rendez-vous',input('d',d,'date','required max="9999-12-31"'))+field('Heure du rendez-vous',input('t','','time','required'))+
  '<div class="full row">'+btn('Créneau dans 10 min','chooseNextSlot(this.form)')+btn('Modifier téléphone / accord','editConsent(Number(this.form.elements.p.value))')+'</div>'+
@@ -524,6 +535,7 @@ function paymentLines(v){
  return payments(v).map(r=>'<div class="ledger"><span>'+esc(r.date?date(r.date):'Date inconnue')+' · '+esc(r.method)+'</span><b>'+money(r.amount)+'</b></div>').join('');
 }
 function walkIn(p){
+ if(!patientVisible(p))return;
  if(!confirm('Ajouter '+db.patients[p]+' à la salle d’attente de ce jour, sans rendez-vous ?'))return;
  return execute(async()=>{
  const next=structuredClone(db),d=today();
@@ -579,7 +591,7 @@ function render(){
  const jump=$('#mobileJump');jump.innerHTML=pages.map((v,i)=>secretary&&[4,5,6].includes(i)?'':'<option value="'+i+'" '+(i===page?'selected':'')+'>'+esc(v)+'</option>').join('');
  const leads={0:'Vue d’ensemble du cabinet et accès rapides.',1:'Créer un dossier fictif, vérifier le téléphone et les accords.',2:'Choisir un patient, une date et une heure. Le statut initial est Prévu.',3:'Gérer les arrivées et transmettre au médecin.',10:'Paramétrer et vérifier les rappels avant tout envoi.'};
  let html='<h1>'+pages[page]+'</h1>'+(leads[page]?'<p class="pageLead">'+leads[page]+'</p>':'');
- const allVisits=db.visits.map((v,i)=>({...v,i})).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+ const allVisits=db.visits.map((v,i)=>({...v,i})).filter(v=>patientVisible(v.p)).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
  const visits=allVisits.filter(v=>!v.deleted);
  let list=visits.filter(v=>v.d===day);
  if(page===0)html+='<div class="quickActions">'+btn('<b>＋ Nouveau patient</b><small>Créer un dossier</small>','go(1,-2)','primary')+btn('<b>＋ Rendez-vous</b><small>Réserver un créneau</small>','newBooking()')+btn('<b>Salle d’attente</b><small>Arrivées et consultations</small>','go(3)')+btn('<b>Rappels WhatsApp</b><small>Configuration et test</small>','go(10)')+btn('<b>Caisse</b><small>Encaissements</small>','go(7)')+'</div>';
@@ -593,7 +605,7 @@ function render(){
  if([1,2,7].includes(page))html+=btn("Gérer les tarifs","go(8)");
  if(page===10)html+=remindersPanel();
  else if(page===9)html+=report(visits);
- else if(page===1&&detail>=0&&db.patients[detail])html+=folder(detail,visits);
+ else if(page===1&&detail>=0&&db.patients[detail]&&patientVisible(detail))html+=folder(detail,visits);
  else if(page===1){
  html+=`<details class="new" ${detail===-2?'open':''}><summary>+ Nouveau patient</summary><form class="guided" data-op="patient"><h3 class="full">1 · Dossier fictif</h3>${field('Nom du patient fictif','<input name="alias" maxlength="48" required placeholder="Ex. Patient Démo D">')}
  ${profileInputs()}
@@ -601,8 +613,8 @@ function render(){
  <div class="full" id="patientBooking" hidden><div class="guide">2 · Choisissez un créneau, puis enregistrez.</div>
  ${field('Date du rendez-vous','<input type="date" name="d" max="9999-12-31">')}${field('Heure du rendez-vous','<input type="time" name="t">')}<details class="advanced"><summary>Motif, examens et tarif (facultatif)</summary>${plan()}</details></div>
  <div class="submitRow"><button class="primary">Enregistrer le patient</button>${btn('Fermer','go(1)')}</div>
- </form></details>`+toolbar(db.patients.length);
- html+=db.patients.map((p,i)=>`<article class="patient row" data-search="${searchText(i)}"><span class="number">${patientCode(i)}</span><div class="grow"><b>${esc(p)}</b><small>${esc([profile(i).phone,profile(i).town].filter(Boolean).join(' · '))}</small></div>${btn('Dossier','go(1,'+i+')')}${btn('Sans RDV','walkIn('+i+')')}${btn('+ RDV','go(2,'+i+')','primary')}</article>`).reverse().join('');
+ </form></details>`+(removableDemoPatients(db).length?'<div class="actionbar">'+btn('Retirer les dossiers Démo A/B/C','removeDemoPatients()','danger')+'</div>':'')+toolbar(db.patients.filter((_,i)=>patientVisible(i)).length);
+ html+=db.patients.map((p,i)=>patientVisible(i)?`<article class="patient row" data-search="${searchText(i)}"><span class="number">${patientCode(i)}</span><div class="grow"><b>${esc(p)}</b><small>${esc([profile(i).phone,profile(i).town].filter(Boolean).join(' · '))}</small></div>${btn('Dossier','go(1,'+i+')')}${btn('Sans RDV','walkIn('+i+')')}${btn('+ RDV','go(2,'+i+')','primary')}</article>`:'').reverse().join('');
  }else if(page===8)html+=ratesPanel()+settings();
  else{
  if(page===2)html+=bookingPanel()+appointmentTools(list,allVisits.filter(v=>v.deleted));
@@ -618,7 +630,7 @@ function render(){
  html+=list.map((v,i)=>card(v,i)).join('')||'<article>Aucune entrée. Vérifiez la date ou le statut du rendez-vous.</article>';
  }
  view.innerHTML=(notice?'<p role="status" class="statusNotice">'+esc(notice)+'</p>':'')+html;notice='';
- if(page===2){const form=view.querySelector('form[data-op="book"]');if(detail>=0)form.elements.p.value=detail;updateBookingInfo(form);}
+ if(page===2){const form=view.querySelector('form[data-op="book"]');if(form){if(detail>=0&&patientVisible(detail))form.elements.p.value=detail;updateBookingInfo(form);}}
  if(page===10)renderMetaTest();
 }
 
@@ -673,6 +685,7 @@ async function post(path,body,auth){
 }
 const rpc=(auth,body)=>post('/rest/v1/rpc/cardio_demo',body,auth);
 function valid(data){
+ if(data?.archivedPatients!==undefined&&(!Array.isArray(data.archivedPatients)||data.archivedPatients.some(i=>!Number.isInteger(i)||i<0||i>=data.patients?.length)))return false;
  if(data?.reminders&&(!['fr','ar'].every(k=>typeof data.reminders[k]==='string')||!['wa','sms'].includes(data.reminders.channel)||!['ar','fr'].includes(data.reminders.language)))return false;
  if(data?.profiles&&Object.values(data.profiles).some(x=>!x||['phone','town','cover','birth'].some(k=>typeof x[k]!=='string')))return false;
  if(Array.isArray(data?.visits)&&data.visits.some(v=>v.payments&&(!Array.isArray(v.payments)||v.payments.some(x=>!isPrice(x.amount)||typeof x.date!=='string'||!methods.includes(x.method))||v.payments.reduce((s,x)=>s+x.amount,0)>v.paid)))return false;
@@ -720,7 +733,7 @@ function readPrice(value){
 }
 function book(next,p,d,t,fields){
  if(!validDate(d)||!validTime(t))throw Error('Indiquez une date et une heure valides.');
- if(!Number.isInteger(p)||!next.patients[p])throw Error('Choisissez un patient.');
+ if(!Number.isInteger(p)||!next.patients[p]||!patientVisible(p,next))throw Error('Choisissez un patient.');
  if(occupied(next,d,t))throw Error('Créneau déjà réservé. Choisissez une autre heure.');
  const {k,exams:selected}=readPlan(fields),fee=fields.fee;
  const row={...visit(p,d,t,k),exams:selected};
