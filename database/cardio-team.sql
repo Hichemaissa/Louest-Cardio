@@ -174,23 +174,12 @@ begin
  if exists(select 1 from jsonb_array_elements(vis) v where not coalesce((v->>'deleted')::boolean,false) and v->>'s' in ('1','2') group by v->>'p',v->>'d' having count(*)>1) then raise exception 'Patient déjà présent'; end if;
  merged:=item.data||jsonb_build_object('patients',people,'profiles',profs,'visits',vis);
  -- Team mode is a synthetic demo only; never accept delivery jobs from staff.
- -- Preserve unrelated existing jobs. Remove only jobs whose date, status, consent,
- -- or recipient changed, so a payment cannot discard other scheduled reminders.
+ -- Preserve unrelated existing jobs and remove jobs with changed visit or recipient.
  if merged ? 'reminderJobs' and jsonb_typeof(merged->'reminderJobs')='array' then
    merged:=jsonb_set(merged,'{reminderJobs}',(
     select coalesce(jsonb_agg(j.job),'[]'::jsonb)
     from jsonb_array_elements(merged->'reminderJobs') j(job)
-    cross join lateral (select case when j.job->>'i' ~ '^[0-9]{1,6}
- update louest_cardio.demo set data=merged,revision=revision+1 where owner_id=clinic returning * into item;
- return jsonb_build_object('revision',item.revision,'data',louest_cardio.secretary_view(item.data));
-end $$;
-revoke all on function louest_cardio.secretary_snapshot(bigint,jsonb) from public,anon,authenticated;
-grant execute on function louest_cardio.secretary_snapshot(bigint,jsonb) to authenticated;
-create or replace function public.cardio_secretary_snapshot(expected bigint default null,snapshot jsonb default null)
-returns jsonb language sql security invoker set search_path='' as $$select louest_cardio.secretary_snapshot(expected,snapshot)$$;
-revoke all on function public.cardio_secretary_snapshot(bigint,jsonb) from public,anon,authenticated;
-grant execute on function public.cardio_secretary_snapshot(bigint,jsonb) to authenticated;
- then (j.job->>'i')::int end idx) pos
+    cross join lateral (select case when j.job->>'i' ~ '^[0-9]{1,6}$' then (j.job->>'i')::int end idx) pos
     cross join lateral (select item.data->'visits'->pos.idx prev, vis->pos.idx curr) v
     where pos.idx is not null and v.prev is not null and v.curr is not null
       and louest_cardio.pick_keys(v.prev,array['p','d','t','s','deleted','walkIn']) = louest_cardio.pick_keys(v.curr,array['p','d','t','s','deleted','walkIn'])
