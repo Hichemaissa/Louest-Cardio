@@ -1,0 +1,67 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const {chromium}=require('playwright');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const server=http.createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(html)});
+let browser;
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const url='http://127.0.0.1:'+server.address().port;
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ try{
+ const ctx=await browser.newContext({viewport:{width:390,height:844}});
+ let external=0;await ctx.route('https://**/*',r=>{external++;return r.abort()});
+ const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
+ await p.goto(url);await p.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();
+ await p.getByRole('button',{name:/Nouveau patient.*Créer un dossier/}).click();
+ const patient=p.locator('form[data-op="patient"]');
+ await patient.locator('[name=alias]').fill('Patient QA fictif');
+ await patient.locator('[name=phone]').fill('0500000000');
+ await patient.locator('[name=wa]').check();
+ await patient.getByRole('button',{name:'Enregistrer le patient'}).click();
+ await p.getByText('Dossier patient enregistré.',{exact:true}).waitFor();assert.equal(await p.evaluate(()=>db.patients.length),4);
+ await p.locator('nav').getByRole('button',{name:'Rappels automatiques'}).click();
+ await p.getByRole('button',{name:'Simuler un rappel WhatsApp (5 min avant)'}).click();
+ await p.getByText('Simulation · aucun message envoyé',{exact:false}).waitFor();
+ assert.equal(await p.evaluate(()=>db.visits.length),3);assert.equal(external,0);
+ const f=p.locator('form[data-op=reminders]');
+ await f.locator('[name=enabled]').check();await f.getByRole('button',{name:'Test : 5 min'}).click();
+ assert.equal(await f.locator('[name=first]').inputValue(),'5');assert.equal(await f.locator('[name=second]').inputValue(),'0');
+ await f.getByRole('button',{name:'Enregistrer les rappels'}).click();await p.getByText('Préférences enregistrées · planification active').waitFor();
+ await p.getByRole('button',{name:'+ Créer un rendez-vous',exact:true}).click();
+ let book=p.locator('form[data-op=book]');
+ await book.locator('[name=p]').selectOption('3');await book.getByRole('button',{name:'Créneau dans 10 min'}).click();
+ const d=await book.locator('[name=d]').inputValue(),t=await book.locator('[name=t]').inputValue();
+ assert(d&&t);await book.getByRole('button',{name:'Réserver le rendez-vous'}).click();
+ await p.getByText(/Rendez-vous enregistré ·/).waitFor();
+ assert.equal(await p.evaluate(()=>db.visits.length),4);assert.equal(await p.evaluate(()=>db.visits[3].s),0);
+ await p.locator('nav').getByRole('button',{name:'Rappels automatiques'}).click();
+ const jobs=await p.evaluate(()=>reminderPlan(db).jobs);assert(jobs.some(x=>x.kind==='first'));assert(jobs.some(x=>x.kind==='booking'));
+ const noConsent=await p.evaluate(()=>{const x=structuredClone(db);x.profiles[3].wa=false;return reminderPlan(x)});
+ assert(noConsent.blocked.some(x=>x.reason==='Accord manquant'));
+ await p.locator('#testVisit').selectOption('3');await p.getByRole('button',{name:'Simuler sans envoyer',exact:true}).click();
+ await p.getByText(/Simulation sans envoi · P00004/).waitFor();
+ assert.equal(external,0);
+ await p.reload();await p.getByRole('heading',{name:'Rappels automatiques',exact:true}).waitFor();assert.equal(await p.evaluate(()=>db.visits.length),4);
+ await p.locator('nav').getByRole('button',{name:'Rendez-vous',exact:true}).click();
+ await p.locator('details.new summary').click();book=p.locator('form[data-op=book]');
+ await book.locator('[name=p]').selectOption('3');await book.locator('[name=d]').fill(d);await book.locator('[name=t]').fill(t);
+ await book.getByRole('button',{name:'Réserver le rendez-vous'}).click();
+ await p.getByText('Créneau déjà réservé. Choisissez une autre heure.',{exact:true}).waitFor();
+ assert.equal(await p.evaluate(()=>db.visits.length),4);
+ await p.locator('#visit3').getByRole('button',{name:'Arrivée',exact:true}).click();
+ await p.locator('#visit3').getByRole('button',{name:'Commencer',exact:true}).click();
+ await p.locator('#visit3').getByRole('button',{name:'Terminer',exact:true}).click();
+ assert.equal(await p.evaluate(()=>db.visits[3].s),3);
+ await p.locator('#visit3').getByRole('button',{name:'Caisse',exact:true}).click();
+ const bill=p.locator('#visit3 form[data-op=bill]');await bill.locator('[name=fee]').fill('2000');await bill.locator('[name=amount]').fill('500');await bill.getByRole('button',{name:'Valider'}).click();
+ await p.getByText(/Montant enregistré/).waitFor();assert.equal(await p.evaluate(()=>db.visits[3].paid),500);
+ assert.equal(errors.length,0,errors.join('; '));
+ for(const w of [320,390,768,1280]){
+ await p.setViewportSize({width:w,height:850});await p.locator('nav').getByRole('button',{name:'Rappels automatiques'}).click();
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow '+w);
+ }
+ console.log('PASS local guided patient, date/time booking, reminders, consent, duplicate, persistence, workflow, payments and responsive layouts; no external network.');
+ await ctx.close();
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

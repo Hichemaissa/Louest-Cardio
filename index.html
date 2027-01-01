@@ -62,9 +62,19 @@ textarea{min-height:98px;resize:vertical}
 @media screen and (min-width:850px){aside{padding:26px 15px}nav{margin-top:12px;gap:3px;position:sticky;top:12px;max-height:calc(100vh - 24px)}nav button{padding:10px 12px}.stats{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}}
 @media screen and (max-width:849px){aside{padding:12px;position:sticky;top:0;z-index:8}aside h2{margin:0 0 7px;font-size:17px}aside h2 svg{height:22px}nav .section{display:none}nav button{padding:8px 10px;min-height:36px}nav{gap:1px}main{padding-top:14px}.week{gap:3px}.week small{font-size:10px}.week span{font-size:11px}.week strong{font-size:17px}.stats{grid-template-columns:1fr 1fr}.stats article:first-child:nth-last-child(5){grid-column:1/-1}article,form{padding:13px}#error:not(:empty){top:98px}.slot form label{flex-basis:100%}input[type=date]{width:100%}}
 @media print{.week,.actionbar,.manage,.new,nav,aside,#error{display:none!important}body.receipt main{display:none}body.receipt #paper{display:block}body{color:#111;background:white}main{padding:0}article{box-shadow:none}main:before{content:"Louest Cardio · Démonstration · Données fictives"}}
+/* Guided, responsive navigation and booking */
+:root{--sea:#087b72;--ink:#14364a;--soft:#edf7f5}
+.mobileJump{display:none}.headerBrand{display:flex;flex-direction:column;gap:2px}.headerBrand strong{font-size:17px;color:#173c4b}.pageLead{color:#547184;margin:-8px 0 16px}.quickActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px;margin:14px 0}.quickActions button{text-align:left;padding:13px 15px;white-space:normal;min-height:58px}.quickActions b,.quickActions small{display:block}.quickActions .primary small{color:#dbfff8}.quickActions small{font-weight:400}
+.guide{border-left:4px solid #10a090;background:#f0faf8;border-radius:10px;padding:11px 14px;margin:12px 0;color:#164f4d}.guide p{margin:3px 0}.guide .row{margin:8px 0}.guide.warn{border-color:#d6a145;background:#fff9eb;color:#694c18}
+form.guided{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;padding:18px}.guided>.full,.guided>fieldset,.guided>details,.guided>output,.guided>small,.guided>.submitRow{grid-column:1/-1}.guided label{min-width:0}.guided input[type=date],.guided input[type=time]{width:100%}.guided h3{margin:0;font-size:16px}.guided .submitRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line)}.guided .submitRow button{min-height:48px;white-space:normal;flex:1}
+.advanced{border:1px solid var(--line);border-radius:10px;padding:12px;background:#f8fbfc}.advanced summary{min-height:32px;display:flex;align-items:center}.advanced summary::before{content:'＋';margin-right:8px}.advanced[open] summary::before{content:'−'}.checkline{display:flex;align-items:center;gap:10px;padding:12px;background:#f0faf8;border-radius:10px}.checkline input{width:20px;height:20px;margin:0;min-height:0;accent-color:var(--sea)}.bookInfo{grid-column:1/-1;font-size:13px;color:#3d6970;min-height:25px}.bookInfo.warn{color:#845500}.statusNotice{background:#e2f6ed;border:1px solid #b4e4cf;color:#075542;padding:12px;border-radius:10px;font-weight:650}
+.reminderIntro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}.reminderIntro>div{background:#f5f9fa;border-radius:10px;padding:12px}.reminderIntro b{display:block;font-size:21px}.noticeTag{display:inline-block;border-radius:20px;padding:6px 12px;background:#fff0cb;color:#805310;font-size:13px;font-weight:700}.readyTag{background:#d9f6e9;color:#085b41}.reminderCfg{grid-column:1/-1}.reminderCfg .choices{margin-bottom:0}.quickTest{border:1px solid #abd9d1;background:#f5fbfa}.quickTest .primary{width:100%;white-space:normal}.quickTest p{margin:8px 0}.testResult{background:white;border:1px solid #b7dfd7;padding:12px;border-radius:10px;margin-top:10px}.testResult:empty{display:none}
+@media screen and (max-width:849px){.mobileJump{display:block;background:#153d50;color:white;border:1px solid #547484;width:100%;margin:5px 0 6px;min-height:42px;font-size:15px}.mobileJump option{color:#17384b;background:white}aside nav{overflow-x:auto}.guide .row button{flex:1}.guided{grid-template-columns:1fr!important}.guided>.full,.guided>fieldset,.guided>details,.guided>small,.guided>.submitRow{grid-column:1}.quickActions{grid-template-columns:1fr 1fr}#error:not(:empty){top:140px}.reminderIntro{grid-template-columns:1fr 1fr}}
+@media screen and (max-width:360px){.quickActions{grid-template-columns:1fr}.week small{font-size:9px}.week span{font-size:10px}}
+@media print{.mobileJump,.guide,.quickActions,.quickTest,.statusNotice{display:none!important}}
 </style></head><body>
-<aside><h2><svg width="36" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h2><nav></nav></aside>
-<main><header class="row"><small>DÉMO · DONNÉES FICTIVES UNIQUEMENT</small><button id="account"></button></header>
+<aside><h2><svg width="36" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h2><select class="mobileJump" id="mobileJump" aria-label="Aller à une section" onchange="go(Number(this.value))"></select><nav aria-label="Navigation principale"></nav></aside>
+<main><header class="row"><div class="headerBrand"><small>DÉMO · DONNÉES FICTIVES UNIQUEMENT</small><strong>Votre cabinet, une étape à la fois</strong></div><button id="account"></button></header>
 <div id="error" role="alert"></div><div id="view"></div></main><section id="paper"></section>
 <script>
 'use strict';
@@ -79,7 +89,13 @@ function summary(v){
  return '<strong>'+reason(v)+'</strong> '+acts(v).map(i=>'<span class="exam">'+types[i]+'</span>').join('');
 }
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Algiers'});
-const date=d=>d.split('-').reverse().join('/');
+const date=d=>String(d||'').split('-').reverse().join('/');
+const validDate=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
+const validTime=t=>typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+const algerTime=ms=>new Date(ms).toLocaleTimeString('fr-FR',{timeZone:'Africa/Algiers',hour:'2-digit',minute:'2-digit'});
+const algerDay=ms=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Africa/Algiers'});
+function nextSlot(){const ms=Math.ceil((Date.now()+10*60000)/300000)*300000;return {d:algerDay(ms),t:algerTime(ms)}}
+const futureVisit=(v,now=Date.now())=>!v.deleted&&!v.walkIn&&v.s===0&&Date.parse(v.d+'T'+v.t+':00+01:00')>now;
 const money=n=>n.toLocaleString('fr-FR')+' DA';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function visit(p,d,t,k=0,s=0){return {p,d,t,k,s,note:'',draft:'',fee:0,paid:0}}
@@ -171,7 +187,7 @@ function updatePrice(form,force=false){
  const keys=mode===9?selected:[mode,...selected];
  const keep=!force&&(el.fee.dataset.custom||form.dataset.op==='plan'&&form.dataset.lock==='yes');
  if(force)delete el.fee.dataset.custom;
- const active=form.dataset.op!=='patient'||mode||selected.length||el.d.value||el.t.value;
+ const active=form.dataset.op!=='patient'||el.bookNow?.checked;
  if(!keep)el.fee.value=active||force?estimate(keys):'';
  form.querySelector('output').textContent=hint(keys)+(keep?' · Total conservé. Utilisez « Appliquer les tarifs » pour recalculer.':'');
 }
@@ -192,7 +208,10 @@ function balance(form){
 view.oninput=e=>{
  const el=e.target,form=el.form;
  if(!form)return;
+ if(form.dataset.op==='reminders'){form.dataset.dirty='1';if(['first','second'].includes(el.name)){const o=form.querySelector('#durationInfo');if(o)o.textContent=reminderDuration(+form.elements.first.value)+' · 2e : '+reminderDuration(+form.elements.second.value)}return;}
  if(form.dataset.op==='bill'){balance(form);return}
+ if(form.dataset.op==='patient'&&el.name==='bookNow'){togglePatientBooking(form);return}
+ if(form.dataset.op==='book'&&['p','d','t'].includes(el.name))updateBookingInfo(form);
  if(!['patient','book','plan'].includes(form.dataset.op))return;
  if(el.name==='fee')el.dataset.custom='1';
  if(['d','t','mode'].includes(el.name)||el.name.startsWith('exam'))updatePrice(form);
@@ -321,7 +340,7 @@ async function refreshLog(){
  const result=await post('/rest/v1/rpc/cardio_reminder_log',{},token);
  deliveryLog=result;logMessage='';
  }catch{logMessage='Journal indisponible. Vérifiez la connexion.'}
- if(page===10)render();
+ if(page===10&&!view.querySelector('form[data-op="reminders"]')?.dataset.dirty)render();
 }
 function messageText(c,kind,d,t){
  const ar=c.language==='ar',body=kind==='booking'?(ar?'تأكيد موعدكم يوم {date} على الساعة {heure}.':'Rendez-vous confirmé le {date} à {heure}.'):kind==='cancel'?(ar?'تم إلغاء موعدكم يوم {date} على الساعة {heure}.':'Votre rendez-vous du {date} à {heure} est annulé.'):kind==='move'?(ar?'تم تغيير موعدكم إلى يوم {date} على الساعة {heure}.':'Nouveau rendez-vous le {date} à {heure}.'):c[c.language];
@@ -337,6 +356,17 @@ function previewReminder(i){
  (list.map(j=>'<hr><b>'+eventLabels[j.kind]+' · '+new Date(j.at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+'</b><p dir="auto">'+esc(messageText(c,j.kind,v.d,v.t))+'</p>').join('')||'<small>Vérifiez le numéro, les accords et les délais avant le rendez-vous.</small>');
  }catch(e){$('#previewResult').textContent=e.message}
 }
+function quickReminderTest(){
+ const n=nextSlot(),now=Date.now(),c={...cfg(db),enabled:true,channel:'wa',first:5,second:0,events:false};
+ // A format-valid synthetic phone exists only in this ephemeral calculation. No storage or request.
+ const mock={patients:['Patient test'],profiles:{0:{phone:'0500000000',wa:true}},visits:[visit(0,n.d,n.t)],reminders:c};
+ const jobs=reminderPlan(mock,now).jobs;
+ const out=$('#quickResult');out.innerHTML='<div class="testResult"><b>✓ Simulation · aucun message envoyé</b><p>Rendez-vous fictif : '+date(n.d)+' à '+n.t+'</p>'+
+ (jobs.map(j=>'<p>Rappel prévu : '+new Date(j.at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+' · WhatsApp</p><small>'+esc(messageText(c,j.kind,n.d,n.t))+'</small>').join('')||'<p>Impossible de calculer le rappel.</p>')+
+ '<p>Ce test ne crée ni patient, ni rendez-vous, ni appel à Meta.</p></div>';
+}
+function reminderDuration(n){return n===0?'Désactivé':n%1440===0?(n/1440)+' jour(s) avant':n%60===0?(n/60)+' heure(s) avant':n+' min avant'}
+function setReminderPreset(f,mode){f.elements.first.value=mode==='test'?5:1440;f.elements.second.value=mode==='test'?0:120;f.dataset.dirty='1';const o=f.querySelector('#durationInfo');o.textContent=reminderDuration(+f.elements.first.value)+' · 2e : '+reminderDuration(+f.elements.second.value)}
 function remindersPanel(){
  const c=cfg(db),{jobs,blocked}=reminderPlan(db),log=new Map(deliveryLog.map(x=>[x.job_key,x.state]));
  const choose=(name,arr,val)=>'<select name="'+name+'">'+arr.map(([k,t])=>'<option value="'+k+'" '+(val===k?'selected':'')+'>'+t+'</option>').join('')+'</select>';
@@ -344,19 +374,21 @@ function remindersPanel(){
  const future=db.visits.map((v,i)=>({...v,i})).filter(v=>!v.deleted&&!v.walkIn&&v.s===0&&Date.parse(v.d+'T'+v.t+':00+01:00')>Date.now());
  const demo=future.length?'<select aria-label="Rendez-vous à simuler" id="testVisit">'+future.map(v=>'<option value="'+v.i+'">'+esc(db.patients[v.p])+' · '+date(v.d)+' · '+v.t+'</option>').join('')+'</select>'+btn('Simuler sans envoyer',"previewReminder(Number(document.getElementById('testVisit').value))")+'<div id="previewResult" role="status"></div>':'Ajoutez un rendez-vous futur pour tester la planification.';
  const rows=jobs.filter(j=>!log.has(j.key));
- return '<article><b>'+(!c.enabled?'Rappels désactivés':token?'Planification cloud · mode test par défaut':'Aperçu local · aucun envoi')+'</b><p>Les envois nécessitent un compte cloud autorisé et un prestataire configuré. Aucun détail médical dans les messages.</p>'+btn('Gérer les accords dans Patients','go(1)')+'</article>'+
+ return '<article><span class="noticeTag">MODE TEST · aucun envoi réel depuis cette interface</span><h2 style="margin-top:12px">Rappels '+(c.channel==='wa'?'WhatsApp':'SMS')+'</h2><div class="reminderIntro"><div><small>Préférences</small><b>'+(c.enabled?'Actives':'Arrêtées')+'</b></div><div><small>RDV futurs</small><b>'+future.length+'</b></div><div><small>Rappels planifiés</small><b>'+rows.length+'</b></div><div><small>À corriger</small><b>'+blocked.length+'</b></div></div>'+
+ '<div class="guide '+(!future.length?'warn':'')+'"><b>'+(!c.enabled?'1 · Activez la planification.':!future.length?'Aucun rendez-vous futur : aucun rappel ne peut être créé.':blocked.length?'Vérifiez les téléphones et accords ci-dessous.':rows.length?'Rappels calculés. Consultez le planning.':'Vérifiez le délai du rendez-vous et le journal.')+'</b><p>Le serveur doit autoriser séparément les envois réels. La simulation n’envoie aucune donnée à Meta.</p><div class="row">'+btn('+ Créer un rendez-vous','newBooking()','primary')+btn('Téléphones et accords','go(1)')+'</div></div></article>'+
+ '<article class="quickTest"><h2>Test rapide · sans patient</h2><p>Vérifiez tout de suite un rappel à 5 minutes, sans créer de dossier ni envoyer un message.</p>'+btn('Simuler un rappel WhatsApp (5 min avant)','quickReminderTest()','primary')+'<div id="quickResult" aria-live="polite"></div></article>'+
  '<details class="manage"><summary>WhatsApp Cloud API · Configuration Meta</summary><p>Mode démo. La planification seule ne déclenche aucun envoi réel. Conservez votre numéro actuel et commencez avec un numéro de test.</p><ol><li>Ouvrez <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">Meta for Developers</a> et ajoutez WhatsApp à votre application.</li><li>Configurez le numéro de test et le destinataire autorisé dans Meta.</li><li>Configurez les secrets côté serveur. Ne collez aucun jeton dans cette page.</li><li>Abonnez le webhook au champ messages. Adresse de rappel <p><code>'+base+'/functions/v1/cardio-meta-hook</code></p></li><li>Préparez les modèles de type Utility en français et en arabe. Variables 1 = date et 2 = heure.</li></ol><p>cardio_booking · cardio_reminder · cardio_move · cardio_cancel</p><small>Le compte cloud doit être autorisé séparément par l’administrateur. Aucun envoi à des patients réels pendant la démonstration.</small></details>'+
- '<form data-op="reminders"><div class="choices" style="flex-basis:100%">'+tickBox('enabled','Activer la planification',c.enabled)+tickBox('events','Confirmation, report et annulation',c.events)+tickBox('backup','SMS si échec WhatsApp et double accord',c.backup)+'</div>'+
+ '<form class="guided" data-op="reminders"><h3 class="full">Configurer les rappels</h3><div class="choices full">'+tickBox('enabled','Activer la planification',c.enabled)+tickBox('events','Confirmation, report et annulation',c.events)+tickBox('backup','SMS si échec WhatsApp et double accord',c.backup)+'</div>'+
  field('Canal principal',choose('channel',[['wa','WhatsApp · Meta Cloud API'],['sms','SMS']],c.channel))+field('Langue',choose('language',[['fr','Français'],['ar','العربية']],c.language))+
  field('1er rappel · minutes avant',input('first',c.first,'number','min="1" max="10080" required'))+field('2e rappel · 0 pour désactiver',input('second',c.second,'number','min="0" max="10079" required'))+
- '<small style="flex-basis:100%">1 440 min = 24 h · 120 min = 2 h · Heure d’Alger. Modèles SMS pour les rappels. WhatsApp utilise les modèles approuvés par Meta.</small>'+
- textArea('fr','SMS français')+textArea('ar','SMS عربي')+'<button class="primary">Enregistrer les rappels</button></form>'+
+ '<div class="full row">'+btn('Test : 5 min',"setReminderPreset(this.form,'test')")+btn('Normal : 24 h + 2 h',"setReminderPreset(this.form,'normal')")+'</div><small class="full" id="durationInfo">'+reminderDuration(c.first)+' · 2e : '+reminderDuration(c.second)+'</small><small class="full">Heure d’Alger. WhatsApp utilise les modèles approuvés par Meta.</small>'+
+ '<details class="advanced"><summary>Textes SMS (facultatif, pas les modèles WhatsApp)</summary>'+textArea('fr','SMS français')+textArea('ar','SMS عربي')+'</details><div class="submitRow"><button class="primary">Enregistrer les rappels</button></div></form>'+
  '<article><h2>Tester un rendez-vous</h2><small>Simulation des horaires et du texte indicatif, même si les envois sont désactivés.</small>'+demo+'</article>'+
- '<article><h2>Prévisualisation SMS</h2><p dir="auto">'+esc(messageText(c,'first',day,'10:30'))+'</p><small>Exemple fictif · 10:30</small></article>'+
+ '<details class="manage"><summary>'+ (c.channel==='wa'?'Exemple indicatif du rappel WhatsApp':'Prévisualisation SMS')+'</summary><p dir="auto">'+esc(messageText(c,'first',day,'10:30'))+'</p><small>Exemple fictif · 10:30. Le texte réel WhatsApp dépend du modèle Meta approuvé.</small></details>'+
  '<article><h2>Planning · '+rows.length+'</h2>'+ (rows.map(j=>{
  const v=db.visits[j.i];return '<div class="ledger"><div>'+esc(db.patients[v.p])+' · '+esc(eventLabels[j.kind])+'<small>'+new Date(j.at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+' · '+(c.channel==='wa'?'WhatsApp':'SMS')+'</small></div>'+btn('Dossier','go(1,'+v.p+')')+'</div>';
- }).join('')||'Aucun rappel planifié.')+'</article>'+
- '<article><h2>À vérifier · '+blocked.length+'</h2>'+blocked.map(o=>'<div class="ledger"><span>'+esc(db.patients[db.visits[o.i].p])+' · '+o.reason+'</span>'+btn('Dossier','go(1,'+db.visits[o.i].p+')')+'</div>').join('')+'</article>'+
+ }).join('')||'<p>Aucun rappel planifié.</p><small>'+(!future.length?'Créez un rendez-vous futur.':blocked.length?'Complétez le téléphone et l’accord du patient.':'Vérifiez la durée et le journal cloud.')+'</small>')+'</article>'+
+ '<article><h2>À vérifier · '+blocked.length+'</h2>'+blocked.map(o=>'<div class="ledger"><span>'+esc(db.patients[db.visits[o.i].p])+' · '+o.reason+'</span>'+btn('Corriger téléphone / accord','editConsent('+db.visits[o.i].p+')')+'</div>').join('')+'</article>'+
  '<article><h2>Journal cloud</h2>'+(token?btn('Actualiser le journal','refreshLog()'):'Connectez-vous pour consulter les envois.')+esc(logMessage)+deliveryLog.map(r=>'<div class="ledger"><span>'+esc(r.channel)+' · '+esc(eventLabels[r.kind])+' · '+esc(r.visit_code)+'<small>'+new Date(r.updated_at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+'</small></span><b>'+esc(statusLabels[r.state]||r.state)+'</b></div>').join('')+'</article>';
 }
 
@@ -384,6 +416,30 @@ function patientCode(i){return 'P'+String(i+1).padStart(5,'0')}
 function input(name,value='',kind='text',more=''){
  return '<input type="'+kind+'" name="'+name+'" value="'+esc(value)+'" '+more+'>';
 }
+function appointmentInfo(p,d,t){
+ const x=profile(p),c=cfg(db),issues=[];
+ if(!validDate(d)||!validTime(t))issues.push('Choisissez une date et une heure.');
+ else if(Date.parse(d+'T'+t+':00+01:00')<=Date.now())issues.push('Horaire passé : aucun rappel ne sera planifié.');
+ if(c.enabled){if(!dzMobile(x.phone))issues.push('Téléphone DZ manquant ou invalide.');else if(x[c.channel]!==true)issues.push('Accord '+(c.channel==='wa'?'WhatsApp':'SMS')+' manquant.');}
+ return issues.length?{warn:true,text:issues.join(' ')}:{warn:false,text:c.enabled?'Rappels : conditions remplies. Mode test, aucun envoi réel déclenché ici.':'Rappels désactivés. Le rendez-vous sera enregistré normalement.'};
+}
+function updateBookingInfo(f){const el=f.elements,p=Number(el.p.value),o=f.querySelector('.bookInfo'),status=appointmentInfo(p,el.d.value,el.t.value);o.textContent=status.text;o.className='bookInfo'+(status.warn?' warn':'');}
+function chooseNextSlot(f){const n=nextSlot();f.elements.d.value=n.d;f.elements.t.value=n.t;updateBookingInfo(f)}
+function newBooking(){day=today();go(2,-2)}
+function editConsent(i){go(1,i);const e=$('#profileEdit');if(e){e.open=true;e.scrollIntoView({block:'center'});e.querySelector('[name=phone]')?.focus({preventScroll:true})}}
+function togglePatientBooking(f){const check=f.elements.bookNow.checked;f.querySelector('#patientBooking').hidden=!check;f.elements.d.required=check;f.elements.t.required=check;if(check){const n=nextSlot();if(!f.elements.d.value)f.elements.d.value=n.d;if(!f.elements.t.value)f.elements.t.value=n.t;updatePrice(f)}}
+function bookingPanel(){
+ const p=detail>=0?detail:0;const d=day;const info=appointmentInfo(p,d,'');
+ return '<details class="new" '+(detail!==-1?'open':'')+'><summary>+ Nouveau rendez-vous</summary><form class="guided" data-op="book"><h3 class="full">1 · Patient et créneau</h3>'+
+ field('Patient','<select name="p" required>'+options(db.patients.map((name,i)=>patientCode(i)+' · '+name))+'</select>')+
+ '<div class="row"><small>Patient absent de la liste ?</small>'+btn('+ Créer un patient','go(1,-2)')+'</div>'+
+ field('Date du rendez-vous',input('d',d,'date','required max="9999-12-31"'))+field('Heure du rendez-vous',input('t','','time','required'))+
+ '<div class="full row">'+btn('Créneau dans 10 min','chooseNextSlot(this.form)')+btn('Modifier téléphone / accord','editConsent(Number(this.form.elements.p.value))')+'</div>'+
+ '<div class="bookInfo'+(info.warn?' warn':'')+'" aria-live="polite">'+esc(info.text)+'</div>'+
+ '<div class="guide full"><b>Statut : Prévu</b><p>Le patient reste attendu jusqu’à son arrivée. Modifiez le statut ensuite depuis le planning.</p></div>'+
+ '<details class="advanced"><summary>2 · Motif, examens et tarif (facultatif)</summary>'+plan()+'</details>'+
+ '<div class="submitRow"><button class="primary">Réserver le rendez-vous</button>'+btn('Fermer','go(2)')+'</div></form></details>';
+}
 function profileInputs(x={}){
  return field('Naissance',input('birth',x.birth,'date','max="'+today()+'"'))+
  field('Téléphone fictif',input('phone',x.phone,'tel','maxlength="22" placeholder="05•• •• •• ••"'))+
@@ -406,8 +462,8 @@ function folder(i,visits){
  const due=history.reduce((n,v)=>n+(v.s===3?v.fee-v.paid:0),0);
  return '<article><div class="row between"><h2>'+patientCode(i)+' · '+esc(db.patients[i])+'</h2>'+btn('Retour à la liste','go(1)')+btn('Sans rendez-vous','walkIn('+i+')')+btn('+ Rendez-vous','go(2,'+i+')','primary')+'</div>'+
  '<p>'+[x.birth&&date(x.birth),x.phone,x.town,x.cover].filter(Boolean).map(esc).join(' · ')+'</p>'+
- '<details><summary>Modifier la fiche administrative</summary><form data-op="profile" data-id="'+i+'">'+field('Nom et prénom fictifs',input('alias',db.patients[i],'text','required maxlength="48"'))+profileInputs(x)+'<button>Enregistrer</button></form></details>'+
- '<hr><div class="row between"><b>Historique des visites</b><span class="pill">Reste dû · '+money(due)+'</span></div>'+
+ '<details id="profileEdit"><summary>Modifier téléphone, accords et fiche administrative</summary><form data-op="profile" data-id="'+i+'">'+field('Nom et prénom fictifs',input('alias',db.patients[i],'text','required maxlength="48"'))+profileInputs(x)+'<button>Enregistrer</button></form></details>'+
+ '<div class="guide '+(!dzMobile(x.phone)||!x.wa?'warn':'')+'"><b>Rappels WhatsApp : '+(dzMobile(x.phone)&&x.wa?'Téléphone et accord enregistrés':'À compléter')+'</b><div class="row">'+btn('Modifier téléphone / accord','editConsent('+i+')')+'</div></div><hr><div class="row between"><b>Historique des visites</b><span class="pill">Reste dû · '+money(due)+'</span></div>'+
  (history.map(v=>'<hr><div class="row"><b>'+date(v.d)+' · '+v.t+'</b><span class="pill s'+v.s+'">'+states[v.s]+'</span>'+btn(v.s===3?'Caisse':'Planning','openVisit('+(v.s===3?7:2)+','+v.i+')')+'</div>'+summary(v)+'<div class="tariff">'+showPrice(v)+'</div>'+(!secretary?'<p>'+esc(v.note)+'</p>'+acts(v).filter(k=>v.reports?.[k]).map(k=>'<p><b>'+types[k]+'</b> '+esc(v.reports[k])+'</p>').join(''):'')).join('')||'<p>Aucun rendez-vous</p>')+'</article>';
 }
 function openVisit(section,id){
@@ -495,11 +551,13 @@ function render(){
  $('#account').textContent=(token?'Cloud · ':'Sur cet appareil · ')+(secretary?'Secrétariat':'Médecin');
  $('nav').innerHTML=navigation();
  $('nav').querySelector?.('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
- let html='<h1>'+pages[page]+'</h1>';
+ const jump=$('#mobileJump');jump.innerHTML=pages.map((v,i)=>secretary&&[4,5,6].includes(i)?'':'<option value="'+i+'" '+(i===page?'selected':'')+'>'+esc(v)+'</option>').join('');
+ const leads={0:'Vue d’ensemble du cabinet et accès rapides.',1:'Créer un dossier fictif, vérifier le téléphone et les accords.',2:'Choisir un patient, une date et une heure. Le statut initial est Prévu.',3:'Gérer les arrivées et transmettre au médecin.',10:'Paramétrer et vérifier les rappels avant tout envoi.'};
+ let html='<h1>'+pages[page]+'</h1>'+(leads[page]?'<p class="pageLead">'+leads[page]+'</p>':'');
  const allVisits=db.visits.map((v,i)=>({...v,i})).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
  const visits=allVisits.filter(v=>!v.deleted);
  let list=visits.filter(v=>v.d===day);
- if(page===0)html+='<div class="actionbar">'+btn('+ Nouveau patient','go(1,-2)','primary')+btn('Salle d’attente','go(3)')+btn('Ouvrir la caisse','go(7)')+'</div>';
+ if(page===0)html+='<div class="quickActions">'+btn('<b>＋ Nouveau patient</b><small>Créer un dossier</small>','go(1,-2)','primary')+btn('<b>＋ Rendez-vous</b><small>Réserver un créneau</small>','newBooking()')+btn('<b>Salle d’attente</b><small>Arrivées et consultations</small>','go(3)')+btn('<b>Rappels WhatsApp</b><small>Configuration et test</small>','go(10)')+btn('<b>Caisse</b><small>Encaissements</small>','go(7)')+'</div>';
  if([0,2,3,7].includes(page))html+=`<div class="row between"><input aria-label="Journée" type="date" value="${day}" onchange="selectDay(this.value||today())">${btn('Aujourd’hui','selectDay(today())')}${page!==2?btn('+ Rendez-vous','go(2,-2)','primary'):''}</div>`;
  if([0,2].includes(page))html+='<div class="row between">'+btn('‹ 7 jours','selectDay(offset(day,-7))')+'<b>'+date(day)+'</b>'+btn('7 jours ›','selectDay(offset(day,7))')+'</div>'+week(visits);
  if(page===0||page===7){
@@ -512,19 +570,17 @@ function render(){
  else if(page===9)html+=report(visits);
  else if(page===1&&detail>=0&&db.patients[detail])html+=folder(detail,visits);
  else if(page===1){
- html+=`<details class="new" ${detail===-2?'open':''}><summary>+ Nouveau patient</summary><form data-op="patient">${field('Nom du patient fictif','<input name="alias" maxlength="48" required placeholder="Ex. Démo D">')}
+ html+=`<details class="new" ${detail===-2?'open':''}><summary>+ Nouveau patient</summary><form class="guided" data-op="patient"><h3 class="full">1 · Dossier fictif</h3>${field('Nom du patient fictif','<input name="alias" maxlength="48" required placeholder="Ex. Patient Démo D">')}
  ${profileInputs()}
- ${field('Date du rendez-vous','<input type="date" name="d" max="9999-12-31">')}
- ${field('Heure du rendez-vous','<input type="time" name="t">')}
- ${plan()}
- <button class="primary">Ajouter</button>
- <small>Pour réserver, indiquez la date et l’heure. Pour créer le dossier seul, laissez la date et l’heure vides et gardez les choix par défaut.</small></form>
- </details>`+toolbar(db.patients.length);
+ <label class="checkline full"><input type="checkbox" name="bookNow">Réserver aussi un rendez-vous</label>
+ <div class="full" id="patientBooking" hidden><div class="guide">2 · Choisissez un créneau, puis enregistrez.</div>
+ ${field('Date du rendez-vous','<input type="date" name="d" max="9999-12-31">')}${field('Heure du rendez-vous','<input type="time" name="t">')}<details class="advanced"><summary>Motif, examens et tarif (facultatif)</summary>${plan()}</details></div>
+ <div class="submitRow"><button class="primary">Enregistrer le patient</button>${btn('Fermer','go(1)')}</div>
+ </form></details>`+toolbar(db.patients.length);
  html+=db.patients.map((p,i)=>`<article class="patient row" data-search="${searchText(i)}"><span class="number">${patientCode(i)}</span><div class="grow"><b>${esc(p)}</b><small>${esc([profile(i).phone,profile(i).town].filter(Boolean).join(' · '))}</small></div>${btn('Dossier','go(1,'+i+')')}${btn('Sans RDV','walkIn('+i+')')}${btn('+ RDV','go(2,'+i+')','primary')}</article>`).reverse().join('');
  }else if(page===8)html+=ratesPanel()+settings();
  else{
- if(page===2)html+=appointmentTools(list,allVisits.filter(v=>v.deleted));
- if(page===2)html+=`<details class="new" ${detail!==-1?'open':''}><summary>+ Nouveau rendez-vous</summary><form data-op="book">${field('Patient','<select name="p">'+options(db.patients.map((name,i)=>patientCode(i)+' · '+name+(profile(i).birth?' · '+date(profile(i).birth):'')))+'</select>')}${field('Heure · '+date(day),'<input type="time" name="t" required>')}${plan()}<button class="primary">Réserver</button></form></details>`;
+ if(page===2)html+=bookingPanel()+appointmentTools(list,allVisits.filter(v=>v.deleted));
  if(page===3){
  html+=btn('+ Sans rendez-vous · patients','go(1)');
  list=list.filter(v=>[1,2].includes(v.s)).sort(queueSort);
@@ -536,8 +592,8 @@ function render(){
  if(list.length)html+=toolbar(list.length);
  html+=list.map((v,i)=>card(v,i)).join('')||'<article>Aucune entrée. Vérifiez la date ou le statut du rendez-vous.</article>';
  }
- view.innerHTML=(notice?'<p role="status" class="tariff">'+esc(notice)+'</p>':'')+html;notice='';
- if(page===2&&detail>=0)$('[name=p]').value=detail;
+ view.innerHTML=(notice?'<p role="status" class="statusNotice">'+esc(notice)+'</p>':'')+html;notice='';
+ if(page===2){const form=view.querySelector('form[data-op="book"]');if(detail>=0)form.elements.p.value=detail;updateBookingInfo(form);}
 }
 
 function card(v,position){
@@ -596,7 +652,7 @@ function valid(data){
  if(Array.isArray(data?.visits)&&data.visits.some(v=>v.payments&&(!Array.isArray(v.payments)||v.payments.some(x=>!isPrice(x.amount)||typeof x.date!=='string'||!methods.includes(x.method))||v.payments.reduce((s,x)=>s+x.amount,0)>v.paid)))return false;
  if(data?.included!==undefined&&(!Array.isArray(data.included)||!data.included.every(i=>exams.includes(i))))return false;
  if(data?.rates!==undefined&&(!Array.isArray(data.rates)||![4,5].includes(data.rates.length)||!data.rates.every(x=>x===null||isPrice(x))))return false;
- return Array.isArray(data?.patients)&&data.patients.length&&data.patients.every(p=>typeof p==='string')&&Array.isArray(data.visits)&&data.visits.every(v=>(v.exams===undefined||(Array.isArray(v.exams)&&v.exams.every(i=>exams.includes(i))))&&Number.isInteger(v.p)&&data.patients[v.p]&&Number.isInteger(v.s)&&states[v.s]&&Number.isInteger(v.k)&&types[v.k]&&typeof v.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(v.d)&&typeof v.t==='string'&&/^\d\d:\d\d$/.test(v.t)&&[v.fee,v.paid].every(Number.isSafeInteger)&&v.fee>=v.paid&&v.paid>=0);
+ return Array.isArray(data?.patients)&&data.patients.length&&data.patients.every(p=>typeof p==='string')&&Array.isArray(data.visits)&&data.visits.every(v=>(v.exams===undefined||(Array.isArray(v.exams)&&v.exams.every(i=>exams.includes(i))))&&Number.isInteger(v.p)&&data.patients[v.p]&&Number.isInteger(v.s)&&states[v.s]&&Number.isInteger(v.k)&&types[v.k]&&validDate(v.d)&&validTime(v.t)&&[v.fee,v.paid].every(isPrice)&&v.fee>=v.paid&&v.paid>=0);
 }
 async function execute(task){
  if(busy)return;
@@ -625,8 +681,9 @@ function transition(i,s){
  if(s===4&&!confirm('Annuler ce rendez-vous ?'))return;
  execute(async()=>{
  const next=structuredClone(db);
+ const current=next.visits[i];if(!current||current.deleted||!((s===current.s+1&&s<=3)||(s===4&&current.s<2)))throw Error('Transition non autorisée.');
  if(s===1&&db.visits.some(v=>!v.deleted&&v.p===next.visits[i].p&&[1,2].includes(v.s)&&v.d===day))throw Error('Patient déjà présent dans la file.');
- if(s===2&&db.visits.some(v=>v.s===2&&v.d===day))throw Error('Une consultation est déjà ouverte.');
+ if(s===2&&db.visits.some(v=>!v.deleted&&v.s===2&&v.d===day))throw Error('Une consultation est déjà ouverte.');
  if(s===1)next.visits[i].arrived=Date.now();
  next.visits[i].s=s;await save(next);
  });
@@ -636,7 +693,8 @@ function readPrice(value){
  return Number(value);
 }
 function book(next,p,d,t,fields){
- if(!d||!t)throw Error('Indiquez la date et l’heure du rendez-vous.');
+ if(!validDate(d)||!validTime(t))throw Error('Indiquez une date et une heure valides.');
+ if(!Number.isInteger(p)||!next.patients[p])throw Error('Choisissez un patient.');
  if(occupied(next,d,t))throw Error('Créneau déjà réservé. Choisissez une autre heure.');
  const {k,exams:selected}=readPlan(fields),fee=fields.fee;
  const row={...visit(p,d,t,k),exams:selected};
@@ -665,7 +723,7 @@ view.onsubmit=e=>{
  if(!alias)throw Error('Indiquez un nom fictif.');
  if(db.patients.some((x,i)=>normalizeSearch(x)===normalizeSearch(alias)&&(!fields.birth||!profile(i).birth||profile(i).birth===fields.birth)))throw Error('Nom déjà utilisé. Vérifiez la fiche ou précisez les dates de naissance des homonymes.');
  next.patients.push(alias);storeProfile(next,next.patients.length-1,fields);
- if(fields.d||fields.t||Number(fields.mode)||exams.some(i=>fields['exam'+i])||fields.fee)book(next,next.patients.length-1,fields.d,fields.t,fields);
+ if(fields.bookNow)book(next,next.patients.length-1,fields.d,fields.t,fields);
  }else if(op==='profile'){
  const i=Number(f.dataset.id),alias=fields.alias.trim();
  if(!alias||next.patients.some((x,j)=>i!==j&&normalizeSearch(x)===normalizeSearch(alias)&&(!fields.birth||!profile(j).birth||profile(j).birth===fields.birth)))throw Error('Nom fictif vide ou déjà utilisé.');
@@ -675,7 +733,7 @@ view.onsubmit=e=>{
  if((v.d!==fields.d||v.t!==fields.t)&&occupied(next,fields.d,fields.t))throw Error('Créneau déjà réservé.');
  v.d=fields.d;v.t=fields.t;
  }else if(op==='book'){
- book(next,+fields.p,day,fields.t,fields);
+ book(next,+fields.p,fields.d,fields.t,fields);
  }else if(op==='plan'){
  if(v.s===4)throw Error('Rendez-vous annulé.');
  const selection=readPlan(fields);
@@ -698,11 +756,12 @@ view.onsubmit=e=>{
  v.reports={...v.reports};
  for(const k of acts(v))v.reports[k]=fields['report'+k].trim();
  }else if(!secretary&&['note','draft'].includes(op))v[op]=fields.body.trim();
+ else throw Error('Action indisponible dans cette vue.');
  await save(next);
  if(op==='reminders')notice='Préférences enregistrées · '+(next.reminders.enabled?'planification active':'planification désactivée');
  if(op==='profile')notice='Fiche mise à jour';
  if(op==='move'){day=v.d;notice='Rendez-vous reporté au '+date(day)+' à '+v.t}
- if(op==='book'){detail=-1;notice='Rendez-vous enregistré à '+fields.t}
+ if(op==='book'){day=fields.d;detail=-1;notice='Rendez-vous enregistré · '+date(day)+' à '+fields.t+'. Vérifiez les rappels dans Rappels automatiques.'}
  if(op==='note'||op==='draft')notice='Document enregistré';
  if(op==='reports')notice='Comptes rendus enregistrés';
  if(op==='rates')notice='Tarifs enregistrés';
@@ -710,7 +769,8 @@ view.onsubmit=e=>{
  if(op==='price'||op==='bill')notice='Montant enregistré · '+showPrice(v);
  if(op==='patient'){
  detail=next.patients.length-1;
- if(fields.d){day=fields.d;page=2;detail=-1;notice='Patient et rendez-vous enregistrés'}
+ notice='Dossier patient enregistré.';
+ if(fields.bookNow){day=fields.d;page=2;detail=-1;notice='Patient et rendez-vous enregistrés · '+date(day)+' à '+fields.t}
  }
  });
 };
