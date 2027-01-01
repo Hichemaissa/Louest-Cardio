@@ -331,7 +331,7 @@ function reminderPlan(data,now=Date.now()){
  });
  return {jobs:jobs.sort((a,b)=>a.at-b.at),blocked};
 }
-const eventLabels={booking:'Confirmation',cancel:'Annulation',move:'Report',first:'Rappel 1',second:'Rappel 2'};
+const eventLabels={booking:'Confirmation',cancel:'Annulation',move:'Report',first:'Rappel 1',second:'Rappel 2',test:'Test WhatsApp'};
 const statusLabels={expired:'Expiré',queued:'En attente',sent:'Envoyé',delivered:'Livré',pending:'Accepté par le prestataire',failed:'Échec',processing:'En traitement',unknown:'À vérifier',simulated:'Simulé',blocked:'Non configuré'};
 let deliveryLog=[],logMessage='';
 async function refreshLog(){
@@ -356,6 +356,31 @@ function previewReminder(i){
  (list.map(j=>'<hr><b>'+eventLabels[j.kind]+' · '+new Date(j.at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+'</b><p dir="auto">'+esc(messageText(c,j.kind,v.d,v.t))+'</p>').join('')||'<small>Vérifiez le numéro, les accords et les délais avant le rendez-vous.</small>');
  }catch(e){$('#previewResult').textContent=e.message}
 }
+let metaTestResult=null,metaTestBusy=false,metaTestTimer=null;
+const metaStateText={ready:'Prêt à envoyer un seul message test.',processing:'Traitement en cours. Ne relancez pas.',pending:'Accepté par Meta · livraison non confirmée.',sent:'Envoyé · livraison non confirmée.',delivered:'✓ Livré sur WhatsApp.',failed:'Échec · vérifiez le destinataire de test dans Meta.',blocked:'Meta refuse l’accès · vérifiez le jeton ou le numéro de test.',unknown:'Résultat incertain · ne renvoyez pas automatiquement.'};
+function metaTestPanel(){return token?'<article class="quickTest"><h2>Test WhatsApp réel · propriétaire</h2><p>Un seul message standard Meta « Hello World » au numéro autorisé pour cette démo. Aucun dossier ni rappel de patient, aucun SMS.</p><div class="row"><button id="metaSend" class="primary" type="button" onclick="metaTest(\'send\')">Envoyer le message test</button><button id="metaCheck" type="button" onclick="metaTest(\'status\')">Vérifier la livraison</button></div><div id="metaResult" class="testResult" role="status">'+esc(metaTestResult?.text||'Connecté · vérifiez le numéro avant envoi.')+'</div><small>Accepté ≠ livré. Attendez l’état Livré ou vérifiez le téléphone.</small></article>':'';}
+function renderMetaTest(){const a=$('#metaSend'),b=$('#metaCheck'),o=$('#metaResult');if(!a||!b||!o)return;if(metaTestResult?.text)o.textContent=metaTestResult.text;a.disabled=metaTestBusy||(metaTestResult?.state&&metaTestResult.state!=='ready');b.disabled=metaTestBusy;}
+async function metaTestRequest(action){
+ const r=await fetch(base+'/functions/v1/cardio-meta-test',{method:'POST',headers:{apikey,'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action}),signal:AbortSignal.timeout(20000)});
+ const data=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(data.error==='owner'||data.error==='login'?'Ce test est réservé au compte propriétaire connecté.':data.error==='meta_config'?'Configuration Meta incomplète : jeton ou numéro.':'Service de test indisponible. Vérifiez la connexion.');
+ return data;
+}
+async function metaTest(action){
+ if(!token||metaTestBusy)return;
+ metaTestBusy=true;renderMetaTest();
+ try{
+  let r=await metaTestRequest('status');
+  if(action==='send'&&r.state==='ready'){
+   if(!confirm('Envoyer UN SEUL message WhatsApp de test au numéro se terminant par '+r.suffix+' ? Aucune donnée patient ne sera envoyée.'))return;
+   r=await metaTestRequest('send');
+  }
+  metaTestResult={state:r.state,text:(metaStateText[r.state]||'État inconnu.')+' · numéro •••• '+r.suffix+(r.code?' · code Meta '+r.code:'')};
+  if(metaTestTimer!==null){clearTimeout(metaTestTimer);metaTestTimer=null}
+  if(['pending','sent','processing'].includes(r.state))metaTestTimer=setTimeout(()=>{if(page===10&&token)metaTest('status')},5000);
+ }catch(e){metaTestResult={state:null,text:e.message}}
+ finally{metaTestBusy=false;renderMetaTest()}
+}
 function quickReminderTest(){
  const n=nextSlot(),now=Date.now(),c={...cfg(db),enabled:true,channel:'wa',first:5,second:0,events:false};
  // A format-valid synthetic phone exists only in this ephemeral calculation. No storage or request.
@@ -376,7 +401,7 @@ function remindersPanel(){
  const rows=jobs.filter(j=>!log.has(j.key));
  return '<article><span class="noticeTag">MODE TEST · aucun envoi réel depuis cette interface</span><h2 style="margin-top:12px">Rappels '+(c.channel==='wa'?'WhatsApp':'SMS')+'</h2><div class="reminderIntro"><div><small>Préférences</small><b>'+(c.enabled?'Actives':'Arrêtées')+'</b></div><div><small>RDV futurs</small><b>'+future.length+'</b></div><div><small>Rappels planifiés</small><b>'+rows.length+'</b></div><div><small>À corriger</small><b>'+blocked.length+'</b></div></div>'+
  '<div class="guide '+(!future.length?'warn':'')+'"><b>'+(!c.enabled?'1 · Activez la planification.':!future.length?'Aucun rendez-vous futur : aucun rappel ne peut être créé.':blocked.length?'Vérifiez les téléphones et accords ci-dessous.':rows.length?'Rappels calculés. Consultez le planning.':'Vérifiez le délai du rendez-vous et le journal.')+'</b><p>Le serveur doit autoriser séparément les envois réels. La simulation n’envoie aucune donnée à Meta.</p><div class="row">'+btn('+ Créer un rendez-vous','newBooking()','primary')+btn('Téléphones et accords','go(1)')+'</div></div></article>'+
- '<article class="quickTest"><h2>Test rapide · sans patient</h2><p>Vérifiez tout de suite un rappel à 5 minutes, sans créer de dossier ni envoyer un message.</p>'+btn('Simuler un rappel WhatsApp (5 min avant)','quickReminderTest()','primary')+'<div id="quickResult" aria-live="polite"></div></article>'+
+ metaTestPanel()+ '<article class="quickTest"><h2>Test rapide · sans patient</h2><p>Vérifiez tout de suite un rappel à 5 minutes, sans créer de dossier ni envoyer un message.</p>'+btn('Simuler un rappel WhatsApp (5 min avant)','quickReminderTest()','primary')+'<div id="quickResult" aria-live="polite"></div></article>'+
  '<details class="manage"><summary>WhatsApp Cloud API · Configuration Meta</summary><p>Mode démo. La planification seule ne déclenche aucun envoi réel. Conservez votre numéro actuel et commencez avec un numéro de test.</p><ol><li>Ouvrez <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">Meta for Developers</a> et ajoutez WhatsApp à votre application.</li><li>Configurez le numéro de test et le destinataire autorisé dans Meta.</li><li>Configurez les secrets côté serveur. Ne collez aucun jeton dans cette page.</li><li>Abonnez le webhook au champ messages. Adresse de rappel <p><code>'+base+'/functions/v1/cardio-meta-hook</code></p></li><li>Préparez les modèles de type Utility en français et en arabe. Variables 1 = date et 2 = heure.</li></ol><p>cardio_booking · cardio_reminder · cardio_move · cardio_cancel</p><small>Le compte cloud doit être autorisé séparément par l’administrateur. Aucun envoi à des patients réels pendant la démonstration.</small></details>'+
  '<form class="guided" data-op="reminders"><h3 class="full">Configurer les rappels</h3><div class="choices full">'+tickBox('enabled','Activer la planification',c.enabled)+tickBox('events','Confirmation, report et annulation',c.events)+tickBox('backup','SMS si échec WhatsApp et double accord',c.backup)+'</div>'+
  field('Canal principal',choose('channel',[['wa','WhatsApp · Meta Cloud API'],['sms','SMS']],c.channel))+field('Langue',choose('language',[['fr','Français'],['ar','العربية']],c.language))+
@@ -594,6 +619,7 @@ function render(){
  }
  view.innerHTML=(notice?'<p role="status" class="statusNotice">'+esc(notice)+'</p>':'')+html;notice='';
  if(page===2){const form=view.querySelector('form[data-op="book"]');if(detail>=0)form.elements.p.value=detail;updateBookingInfo(form);}
+ if(page===10)renderMetaTest();
 }
 
 function card(v,position){
