@@ -10,6 +10,14 @@ form[data-op="patient"] input{width:100%;min-width:0}
 form[data-op="patient"] small{grid-column:1/-1}
 details{margin-top:10px}summary{cursor:pointer;color:#006d69;font-weight:600}output{display:block;color:#07645f;font-weight:600;flex-basis:100%}.tariff{font-weight:650;color:#006d69;margin-top:6px}form[data-op="rates"]{margin:0;padding:0;border:none}form[data-op="rates"] button{white-space:normal}
 @media print{details{display:none}}
+fieldset.plan{grid-column:1/-1;flex:1 0 100%;min-width:0;margin:6px 0;padding:14px;background:#f5fafb;border:1px solid #d2e4e6;border-radius:14px}
+.plan legend{font-weight:700;color:#12565b}.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px;margin:8px 0 14px}
+.choices label{display:flex;align-items:center;gap:9px;background:white;padding:12px;border-radius:10px;border:1px solid #d5e2e6;cursor:pointer;font-size:14px;color:#153947;min-width:0;overflow-wrap:anywhere}
+.choices label:has(:checked){background:#def5ee;border-color:#178479;color:#00564f}
+form .choices input,form[data-op=patient] .choices input{width:18px;height:18px;flex:none;margin:0;accent-color:#08776f}
+.plan output{margin:10px 0;font-size:14px}.plan button{white-space:normal}
+.exam{display:inline-block;border-radius:7px;background:#e8f2ff;color:#284c7a;padding:3px 8px;margin:4px 4px 0 0;font-size:13px}
+@media print{.exam{border:1px solid #aaa}}
 </style></head><body>
 <aside><h2><svg width="36" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h2><nav></nav></aside>
 <main><header class="row"><small>DÉMO · DONNÉES FICTIVES UNIQUEMENT</small><button id="account"></button></header>
@@ -19,7 +27,13 @@ details{margin-top:10px}summary{cursor:pointer;color:#006d69;font-weight:600}out
 const $=s=>document.querySelector(s), view=$('#view');
 const pages=['Tableau de bord','Patients','Rendez-vous','Salle d’attente','Consultations','Examens cardiaques','Ordonnances','Facturation','Paramètres'];
 const states=['Prévu','En attente','En consultation','Terminé','Annulé'];
-const types=['Consultation','ECG','Holter','Échocardiographie'];
+const types=['Consultation','ECG','Holter ECG','Échocardiographie','Contrôle'];
+const exams=[1,2,3];
+function acts(v){return exams.filter(i=>v.exams?v.exams.includes(i):v.k===i)}
+function reason(v){return v.k===4?'Contrôle':v.k===0?'Consultation':'Examens seuls'}
+function summary(v){
+ return '<strong>'+reason(v)+'</strong> '+acts(v).map(i=>'<span class="exam">'+types[i]+'</span>').join('');
+}
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Algiers'});
 const date=d=>d.split('-').reverse().join('/');
 const money=n=>n.toLocaleString('fr-FR')+' DA';
@@ -71,12 +85,51 @@ function priceInput(name,value,required=false,min=0){
  return '<input type="number" inputmode="numeric" step="1" name="'+name+'" min="'+min+'" max="99999999" placeholder="Non défini" value="'+value+'" '+(required?'required':'')+'>';
 }
 function ratesPanel(){
- return '<article><h2>Tarifs des actes</h2><p>En dinars algériens. Laissez vide pour fixer le prix au cas par cas. Saisissez 0 pour un acte gratuit.</p><form data-op="rates">'+types.map((type,i)=>field(type+' (DA)',priceInput('rate'+i,rate(i)))).join('')+'<button class="primary">Enregistrer les tarifs</button></form><small>Ces tarifs s’appliquent uniquement aux nouveaux rendez-vous.</small></article>';
+ return '<article><h2>Tarifs des actes</h2><p>En dinars algériens. Laissez vide pour fixer le prix au cas par cas. Saisissez 0 pour un acte gratuit. Cochez les examens inclus dans une consultation ou un contrôle. Leur tarif reste applicable pour les examens seuls.</p><form data-op="rates">'+[0,4,1,2,3].map(i=>field(types[i]+' (DA)',priceInput('rate'+i,rate(i)))).join('')+'<div style="flex-basis:100%"><b>Inclus dans la visite</b><div class="choices">'+exams.map(i=>'<label><input type="checkbox" name="included'+i+'" '+(db.included?.includes(i)?'checked':'')+'>'+types[i]+'</label>').join('')+'</div></div><button class="primary">Enregistrer les tarifs</button></form><small>Ces tarifs s’appliquent uniquement aux nouveaux rendez-vous.</small></article>';
 }
-function updatePrice(form){
- const el=form.elements;
- const active=form.dataset.op==='book'||el.k.value||el.d.value||el.t.value;
- if(!el.fee.dataset.custom)el.fee.value=active?rate(+el.k.value):'';
+function examLabel(i,mode){
+ if(mode!==9&&db.included?.includes(i))return 'Inclus dans la visite';
+ return rate(i)===''?'À définir':money(rate(i));
+}
+function plan(v){
+ const mode=v?(v.k===0||v.k===4?v.k:9):0;
+ const chosen=v?acts(v):[];
+ const label=i=>rate(i)===''?'À définir':rate(i)===0?'Sans supplément':money(rate(i));
+ const modes=[0,4,9].map(i=>'<label><input type="radio" name="mode" value="'+i+'" '+(i===mode?'checked':'')+'><span><b>'+(i===9?'Examens seuls':types[i])+'</b><small>'+(i===9?'Sans consultation':label(i))+'</small></span></label>').join('');
+ const boxes=exams.map(i=>'<label><input type="checkbox" name="exam'+i+'" '+(chosen.includes(i)?'checked':'')+'><span><b>'+types[i]+'</b><small data-exam="'+i+'">'+examLabel(i,mode)+'</small></span></label>').join('');
+ const keys=mode===9?chosen:[mode,...chosen],amount=estimate(keys);
+ const initial=v&&priced(v)?v.fee:amount;
+ return '<fieldset class="plan"><legend>Motif de la visite</legend><div class="choices">'+modes+'</div><b>Examens associés</b><small>Plusieurs choix possibles au cours de la même visite.</small><div class="choices">'+boxes+'</div><output aria-live="polite">'+hint(keys)+'</output>'+
+ field('Total de la visite (DA)',priceInput('fee',!v&&page===1?'':initial,false,v?.paid||0))+
+ '<small>Montant modifiable. Pour un forfait, indiquez directement le total convenu.</small>'+
+ btn('Appliquer les tarifs','updatePrice(this.form,true)')+'</fieldset>';
+}
+function chargeable(keys){
+ return keys.filter(i=>!([0,4].includes(keys[0])&&exams.includes(i)&&db.included?.includes(i)));
+}
+function estimate(keys){
+ keys=chargeable(keys);
+ return !keys.length||keys.some(i=>rate(i)==='')?'':keys.reduce((sum,i)=>sum+rate(i),0);
+}
+function hint(keys){
+ const total=estimate(keys);
+ return !keys.length?'Choisissez au moins un examen.':total===''?'Tarif à compléter · '+chargeable(keys).filter(i=>rate(i)==='').map(i=>types[i]).join(', '):'Total proposé · '+money(total);
+}
+function updatePrice(form,force=false){
+ const el=form.elements,mode=Number(el.mode.value);
+ for(const i of exams)form.querySelector('[data-exam="'+i+'"]').textContent=examLabel(i,mode);
+ const selected=exams.filter(i=>el['exam'+i].checked);
+ const keys=mode===9?selected:[mode,...selected];
+ const keep=!force&&(el.fee.dataset.custom||form.dataset.op==='plan'&&form.dataset.lock==='yes');
+ if(force)delete el.fee.dataset.custom;
+ const active=form.dataset.op!=='patient'||mode||selected.length||el.d.value||el.t.value;
+ if(!keep)el.fee.value=active||force?estimate(keys):'';
+ form.querySelector('output').textContent=hint(keys)+(keep?' · Total conservé. Utilisez « Appliquer les tarifs » pour recalculer.':'');
+}
+function readPlan(fields){
+ const mode=Number(fields.mode??0),selected=exams.filter(i=>fields['exam'+i]);
+ if(![0,4,9].includes(mode)||mode===9&&!selected.length)throw Error('Choisissez au moins un examen pour une visite sans consultation.');
+ return {k:mode===9?selected[0]:mode,exams:selected};
 }
 function settle(form){
  form.elements.amount.value=Math.max(0,Number(form.elements.fee.value)-db.visits[form.dataset.id].paid);
@@ -91,10 +144,9 @@ view.oninput=e=>{
  const el=e.target,form=el.form;
  if(!form)return;
  if(form.dataset.op==='bill'){balance(form);return}
- if(!['patient','book'].includes(form.dataset.op))return;
+ if(!['patient','book','plan'].includes(form.dataset.op))return;
  if(el.name==='fee')el.dataset.custom='1';
- if(el.name==='k')delete form.elements.fee.dataset.custom;
- if(['d','t','k'].includes(el.name))updatePrice(form);
+ if(['d','t','mode'].includes(el.name)||el.name.startsWith('exam'))updatePrice(form);
 };
 let notice="";
 function render(){
@@ -115,18 +167,17 @@ function render(){
  html+=`<form data-op="patient">${field('Nom du patient fictif','<input name="alias" maxlength="48" required placeholder="Ex. Démo D">')}
  ${field('Date du rendez-vous','<input type="date" name="d" max="9999-12-31">')}
  ${field('Heure du rendez-vous','<input type="time" name="t">')}
- ${field('Type de consultation','<select name="k"><option value="">Choisir un acte</option>'+options(types)+'</select>')}
- ${field("Tarif (DA)",priceInput("fee",""))}
+ ${plan()}
  <button class="primary">Ajouter</button>
- <small>Pour réserver, indiquez la date et l’heure. Sans acte sélectionné, le rendez-vous sera une consultation. Pour créer uniquement le dossier, laissez les champs du rendez-vous vides.</small></form>
+ <small>Pour réserver, indiquez la date et l’heure. Pour créer le dossier seul, laissez la date et l’heure vides et gardez les choix par défaut.</small></form>
  <input type="search" aria-label="Recherche" placeholder="Rechercher un dossier…" oninput="filterPatients(this.value)">`;
  html+=db.patients.map((p,i)=>`<article class="patient"><div class="row between"><b>#${i+1} · ${esc(p)}</b>${btn('Dossier','go(1,'+i+')')}${btn('+ RDV','go(2,'+i+')')}</div>
- ${detail===i?visits.filter(v=>v.p===i).map(v=>'<hr>'+date(v.d)+' · '+v.t+' · '+types[v.k]+' · '+states[v.s]+' · '+showPrice(v)+(!secretary?'<p>'+esc(v.note)+'</p>':'')).join('')||'Aucun rendez-vous':''}</article>`).join('');
+ ${detail===i?visits.filter(v=>v.p===i).map(v=>'<hr>'+date(v.d)+' · '+v.t+' · '+summary(v)+' · '+states[v.s]+' · '+showPrice(v)+(!secretary?'<p>'+esc(v.note)+'</p>'+acts(v).filter(k=>v.reports?.[k]).map(k=>'<p><b>'+types[k]+'</b> '+esc(v.reports[k])+'</p>').join(''):'')).join('')||'Aucun rendez-vous':''}</article>`).join('');
  }else if(page===8)html+=ratesPanel()+settings();
  else{
- if(page===2)html+=`<form data-op="book">${field('Patient','<select name="p">'+options(db.patients)+'</select>')}${field('Acte','<select name="k">'+options(types)+'</select>')}${field('Heure · '+date(day),'<input type="time" name="t" required>')}${field("Tarif (DA)",priceInput("fee",rate(0)))}<button class="primary">Réserver</button></form>`;
+ if(page===2)html+=`<form data-op="book">${field('Patient','<select name="p">'+options(db.patients)+'</select>')}${field('Heure · '+date(day),'<input type="time" name="t" required>')}${plan()}<button class="primary">Réserver</button></form>`;
  if(page===3)list=list.filter(v=>v.s===1);
- if([4,5,6].includes(page))list=visits.filter(v=>[2,3].includes(v.s)&&(page!==5||v.k>0)).reverse();
+ if([4,5,6].includes(page))list=visits.filter(v=>[2,3].includes(v.s)&&(page!==5||acts(v).length>0)).reverse();
  if(page===7)list=list.filter(v=>v.s===3);
  html+=list.map(card).join('')||'<article>Aucune entrée. Vérifiez la date ou le statut du rendez-vous.</article>';
  }
@@ -136,10 +187,10 @@ function render(){
 function filterPatients(q){document.querySelectorAll('.patient').forEach(el=>el.hidden=!el.querySelector('b').textContent.toLowerCase().includes(q.trim().toLowerCase()))}
 function card(v){
  const i=v.i;
- let content=`<div class="row"><time>${v.t}</time><div class="grow"><b>${esc(db.patients[v.p])}</b><small>${date(v.d)} · ${types[v.k]}</small></div><span class="pill s${v.s}">${states[v.s]}</span></div>`;
+ let content=`<div class="row"><time>${v.t}</time><div class="grow"><b>${esc(db.patients[v.p])}</b><small>${date(v.d)} · ${summary(v)}</small></div><span class="pill s${v.s}">${states[v.s]}</span></div>`;
  content+='<div class="tariff">'+showPrice(v)+'</div>';
- if([0,2,3].includes(page)&&v.s!==4){
- content+='<details><summary>'+(priced(v)?'Modifier le tarif':'Fixer le tarif')+'</summary><form data-op="price" data-id="'+i+'">'+field('Tarif de ce rendez-vous (DA)',priceInput('fee',priced(v)?v.fee:rate(v.k),true,v.paid))+'<button>Enregistrer</button></form></details>';
+ if([0,2,3,4].includes(page)&&v.s!==4){
+ content+='<details><summary>Modifier la visite, les examens et le tarif</summary><form data-op="plan" data-lock="'+(priced(v)?'yes':'no')+'" data-id="'+i+'">'+plan(v)+'<button class="primary">Enregistrer la visite</button></form></details>';
  }
  if([0,2,3].includes(page)){
  content+='<hr><div class="row">'+btn('Dossier','go(1,'+v.p+')');
@@ -148,13 +199,16 @@ function card(v){
  if(v.s===3)content+=btn('Caisse','go(7)');
  content+='</div>';
  }
- if([4,5,6].includes(page)&&!secretary){
+ if(page===5&&!secretary){
+ content+='<form data-op="reports" data-id="'+i+'">'+acts(v).map(k=>field('Compte rendu fictif · '+types[k],'<textarea name="report'+k+'" maxlength="1800">'+esc(v.reports?.[k]??'')+'</textarea>')).join('')+'<button>Enregistrer les comptes rendus</button></form>';
+ }
+ if([4,6].includes(page)&&!secretary){
  let key=page===6?'draft':'note';
  content+=`<form data-op="${key}" data-id="${i}">${field(page===6?'Brouillon fictif · sans valeur médicale':'Compte rendu fictif','<textarea name="body" maxlength="1800">'+esc(v[key])+'</textarea>')}<button>Enregistrer</button></form>`;
  }
  if(page===7){
- content+='<p>Acte #'+(i+1)+' · Déjà réglé '+money(v.paid)+'</p>';
- const value=priced(v)?v.fee:rate(v.k);
+ content+='<p>Visite #'+(i+1)+' · Déjà réglé '+money(v.paid)+'</p>';
+ const value=priced(v)?v.fee:estimate(v.k===0||v.k===4?[v.k,...acts(v)]:acts(v));
  content+='<form data-op="bill" data-id="'+i+'">'+field('Total (DA)',priceInput('fee',value,true,v.paid))+field('Nouveau versement (DA)',priceInput('amount',0,true))+
  btn('Tout régler','settle(this.form)')+'<button class="primary">Valider</button><output aria-live="polite">'+(value===''?'Indiquez le tarif.':'Reste après versement · '+money(value-v.paid))+'</output></form>';
  }
@@ -174,8 +228,9 @@ async function post(path,body,auth){
 }
 const rpc=(auth,body)=>post('/rest/v1/rpc/cardio_demo',body,auth);
 function valid(data){
- if(data?.rates!==undefined&&(!Array.isArray(data.rates)||data.rates.length!==types.length||!data.rates.every(x=>x===null||isPrice(x))))return false;
- return Array.isArray(data?.patients)&&data.patients.length&&data.patients.every(p=>typeof p==='string')&&Array.isArray(data.visits)&&data.visits.every(v=>Number.isInteger(v.p)&&data.patients[v.p]&&Number.isInteger(v.s)&&states[v.s]&&Number.isInteger(v.k)&&types[v.k]&&typeof v.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(v.d)&&typeof v.t==='string'&&/^\d\d:\d\d$/.test(v.t)&&[v.fee,v.paid].every(Number.isSafeInteger)&&v.fee>=v.paid&&v.paid>=0);
+ if(data?.included!==undefined&&(!Array.isArray(data.included)||!data.included.every(i=>exams.includes(i))))return false;
+ if(data?.rates!==undefined&&(!Array.isArray(data.rates)||![4,5].includes(data.rates.length)||!data.rates.every(x=>x===null||isPrice(x))))return false;
+ return Array.isArray(data?.patients)&&data.patients.length&&data.patients.every(p=>typeof p==='string')&&Array.isArray(data.visits)&&data.visits.every(v=>(v.exams===undefined||(Array.isArray(v.exams)&&v.exams.every(i=>exams.includes(i))))&&Number.isInteger(v.p)&&data.patients[v.p]&&Number.isInteger(v.s)&&states[v.s]&&Number.isInteger(v.k)&&types[v.k]&&typeof v.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(v.d)&&typeof v.t==='string'&&/^\d\d:\d\d$/.test(v.t)&&[v.fee,v.paid].every(Number.isSafeInteger)&&v.fee>=v.paid&&v.paid>=0);
 }
 async function execute(task){
  if(busy)return;
@@ -210,10 +265,11 @@ function readPrice(value){
  if(value===''||value==null||!isPrice(Number(value)))throw Error('Indiquez un tarif valide en DA.');
  return Number(value);
 }
-function book(next,p,d,t,k,fee){
+function book(next,p,d,t,fields){
  if(!d||!t)throw Error('Indiquez la date et l’heure du rendez-vous.');
  if(next.visits.some(x=>x.d===d&&x.t===t&&x.s!==4))throw Error('Créneau déjà réservé. Choisissez une autre heure.');
- const row=visit(p,d,t,k);
+ const {k,exams:selected}=readPlan(fields),fee=fields.fee;
+ const row={...visit(p,d,t,k),exams:selected};
  if(fee!=null&&fee!==''){row.fee=readPrice(fee);row.priced=true}
  next.visits.push(row);
 }
@@ -235,10 +291,18 @@ view.onsubmit=e=>{
  const alias=fields.alias.trim();
  if(!alias||db.patients.some(x=>x.toLowerCase()===alias.toLowerCase()))throw Error('Alias vide ou déjà utilisé.');
  next.patients.push(alias);
- if(fields.d||fields.t||fields.k||fields.fee)book(next,next.patients.length-1,fields.d,fields.t,Number(fields.k||0),fields.fee);
+ if(fields.d||fields.t||Number(fields.mode)||exams.some(i=>fields['exam'+i])||fields.fee)book(next,next.patients.length-1,fields.d,fields.t,fields);
  }else if(op==='book'){
- book(next,+fields.p,day,fields.t,+fields.k,fields.fee);
+ book(next,+fields.p,day,fields.t,fields);
+ }else if(op==='plan'){
+ if(v.s===4)throw Error('Rendez-vous annulé.');
+ const selection=readPlan(fields);
+ const total=fields.fee===''?null:readPrice(fields.fee);
+ if((total??0)<v.paid)throw Error('Le tarif est inférieur au montant déjà payé.');
+ if(acts(v).some(i=>v.reports?.[i]&&!selection.exams.includes(i)))throw Error('Un examen avec compte rendu ne peut pas être retiré.');
+ Object.assign(v,selection,{fee:total??0,priced:total!==null});
  }else if(op==='rates'){
+ next.included=exams.filter(i=>fields['included'+i]);
  next.rates=types.map((_,i)=>fields['rate'+i]===''?null:readPrice(fields['rate'+i]));
  }else if(op==='price'||op==='bill'){
  if(v.s===4||(op==='bill'&&v.s!==3))throw Error('Acte non facturable.');
@@ -247,9 +311,14 @@ view.onsubmit=e=>{
  v.priced=true;
  if(paid>total)throw Error('Versement supérieur au solde.');
  v.fee=total;v.paid=paid;
+ }else if(!secretary&&op==='reports'){
+ v.reports={...v.reports};
+ for(const k of acts(v))v.reports[k]=fields['report'+k].trim();
  }else if(!secretary&&['note','draft'].includes(op))v[op]=fields.body.trim();
  await save(next);
+ if(op==='reports')notice='Comptes rendus enregistrés';
  if(op==='rates')notice='Tarifs enregistrés';
+ if(op==='plan')notice='Visite enregistrée · '+showPrice(v);
  if(op==='price'||op==='bill')notice='Montant enregistré · '+showPrice(v);
  if(op==='patient'){
  detail=next.patients.length-1;
