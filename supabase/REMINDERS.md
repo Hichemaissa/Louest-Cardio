@@ -1,0 +1,8 @@
+# Louest Cardio · Rappels
+Simulation only by default. Use fictitious profiles. The minute scheduler records simulations even when the web app is closed. A local browser only previews times.
+
+Only a server administrator can set the single authorized test account in louest_cardio.dispatch_config.live_owner. Keep NULL until external messaging is explicitly authorized. Use a dedicated test account with controlled test recipients, never a shared login. Disable scheduling and clear any pending test data before switching providers. Simulated jobs are never replayed.
+
+Server-side Edge secrets for Twilio are CARDIO_TWILIO_SID, CARDIO_TWILIO_TOKEN, CARDIO_SMS_FROM (approved sender) and CARDIO_WHATSAPP_FROM (whatsapp:+...). For WhatsApp set approved Content SIDs named CARDIO_{BOOKING,MOVE,CANCEL,REMINDER}_{FR,AR} with date and time as variables 1 and 2. No credentials in the browser or repository. The cron token is generated inside the private schema. The public worker uses its own token validation through a service-only RPC.
+
+The scheduler uses Algiers local time. Reminders expire after ten minutes or the next reminder, confirmations and changes after one hour, all before the appointment. Fallback requires separate SMS consent and a confirmed failure during the active window. Uncertain submissions are not retried. Delivery status is polled for up to 24 hours. The log shows the most recent 200 attempts. No inbound replies or callbacks are processed. No live recipient testing performed.
