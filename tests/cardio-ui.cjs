@@ -63,5 +63,25 @@ let browser;
  }
  console.log('PASS local guided patient, date/time booking, reminders, consent, duplicate, persistence, workflow, payments and responsive layouts; no external network.');
  await ctx.close();
+ const cloud=await browser.newContext({viewport:{width:390,height:844}});
+ await cloud.addInitScript(()=>sessionStorage.setItem('louest-cardio.demo.v1.access','mock-owner'));
+ let sends=0,testState='ready';
+ await cloud.route('https://jfyisxycvmzofbqxjjrg.supabase.co/**',async route=>{
+  const path=new URL(route.request().url()).pathname;const b=route.request().postDataJSON();
+  let result;
+  if(path.endsWith('/cardio_demo'))result={data:null,revision:0};
+  else if(path.endsWith('/cardio_reminder_log'))result=[];
+  else if(path.endsWith('/cardio-meta-test')){if(b.action==='send'){sends++;testState='pending'}result={state:testState,suffix:'0000'};}
+  else return route.abort();
+  await route.fulfill({status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*','access-control-allow-headers':'*'},body:JSON.stringify(result)});
+ });
+ const cp=await cloud.newPage();cp.on('dialog',d=>d.accept());await cp.goto(url);
+ await cp.locator('nav').getByRole('button',{name:'Rappels automatiques'}).click();
+ await cp.getByRole('button',{name:'Envoyer le message test'}).click();
+ await cp.getByText(/Accepté par Meta · livraison non confirmée/).waitFor();
+ assert.equal(sends,1);assert(await cp.locator('#metaSend').isDisabled());
+ testState='delivered';await cp.getByRole('button',{name:'Vérifier la livraison'}).click();
+ await cp.getByText(/Livré sur WhatsApp/).waitFor();assert.equal(sends,1);await cloud.close();
+ console.log('PASS owner test UI with mocked Meta: one message, accepted versus delivered.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

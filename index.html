@@ -356,7 +356,7 @@ function previewReminder(i){
  (list.map(j=>'<hr><b>'+eventLabels[j.kind]+' · '+new Date(j.at).toLocaleString('fr-FR',{timeZone:'Africa/Algiers'})+'</b><p dir="auto">'+esc(messageText(c,j.kind,v.d,v.t))+'</p>').join('')||'<small>Vérifiez le numéro, les accords et les délais avant le rendez-vous.</small>');
  }catch(e){$('#previewResult').textContent=e.message}
 }
-let metaTestResult=null,metaTestBusy=false,metaTestTimer=null;
+let metaTestResult=null,metaTestBusy=false,metaTestTimer=null,metaPollUntil=0;
 const metaStateText={ready:'Prêt à envoyer un seul message test.',processing:'Traitement en cours. Ne relancez pas.',pending:'Accepté par Meta · livraison non confirmée.',sent:'Envoyé · livraison non confirmée.',delivered:'✓ Livré sur WhatsApp.',failed:'Échec · vérifiez le destinataire de test dans Meta.',blocked:'Meta refuse l’accès · vérifiez le jeton ou le numéro de test.',unknown:'Résultat incertain · ne renvoyez pas automatiquement.'};
 function metaTestPanel(){return token?'<article class="quickTest"><h2>Test WhatsApp réel · propriétaire</h2><p>Un seul message standard Meta « Hello World » au numéro autorisé pour cette démo. Aucun dossier ni rappel de patient, aucun SMS.</p><div class="row"><button id="metaSend" class="primary" type="button" onclick="metaTest(\'send\')">Envoyer le message test</button><button id="metaCheck" type="button" onclick="metaTest(\'status\')">Vérifier la livraison</button></div><div id="metaResult" class="testResult" role="status">'+esc(metaTestResult?.text||'Connecté · vérifiez le numéro avant envoi.')+'</div><small>Accepté ≠ livré. Attendez l’état Livré ou vérifiez le téléphone.</small></article>':'';}
 function renderMetaTest(){const a=$('#metaSend'),b=$('#metaCheck'),o=$('#metaResult');if(!a||!b||!o)return;if(metaTestResult?.text)o.textContent=metaTestResult.text;a.disabled=metaTestBusy||(metaTestResult?.state&&metaTestResult.state!=='ready');b.disabled=metaTestBusy;}
@@ -373,11 +373,11 @@ async function metaTest(action){
   let r=await metaTestRequest('status');
   if(action==='send'&&r.state==='ready'){
    if(!confirm('Envoyer UN SEUL message WhatsApp de test au numéro se terminant par '+r.suffix+' ? Aucune donnée patient ne sera envoyée.'))return;
-   r=await metaTestRequest('send');
+   r=await metaTestRequest('send');metaPollUntil=Date.now()+120000;
   }
   metaTestResult={state:r.state,text:(metaStateText[r.state]||'État inconnu.')+' · numéro •••• '+r.suffix+(r.code?' · code Meta '+r.code:'')};
   if(metaTestTimer!==null){clearTimeout(metaTestTimer);metaTestTimer=null}
-  if(['pending','sent','processing'].includes(r.state))metaTestTimer=setTimeout(()=>{if(page===10&&token)metaTest('status')},5000);
+  if(['pending','sent','processing'].includes(r.state)&&Date.now()<metaPollUntil)metaTestTimer=setTimeout(()=>{if(page===10&&token)metaTest('status')},5000);
  }catch(e){metaTestResult={state:null,text:e.message}}
  finally{metaTestBusy=false;renderMetaTest()}
 }
