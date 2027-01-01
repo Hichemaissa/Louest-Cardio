@@ -1,1 +1,146 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Louest Cardio</title><style>*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:#f0f5f8;color:#153343}aside{background:#103746;color:white;padding:24px}button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:12px;border-radius:8px;cursor:pointer;font:inherit}button:hover,button[aria-current=true]{background:#ffffff25}main{padding:32px}article{background:white;border-radius:16px;padding:24px;margin:12px 0;border:1px solid #dce5e9}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}small{color:#567}h1{margin-top:0}@media(min-width:760px){body{display:grid;grid-template-columns:240px 1fr;min-height:100vh}}input,select{padding:12px;border:1px solid #cbdbe1;border-radius:8px;font:inherit;width:100%}form{display:grid;gap:10px}form button{background:#176d75;color:white;text-align:center}article button{color:#176d75}article button:hover{background:#eef5f5}</style><aside><h2>♡ Louest Cardio</h2><nav id="nav"></nav></aside><main><small>PROTOTYPE • DONNÉES FICTIVES UNIQUEMENT</small><h1 id="title"></h1><section id="view"></section></main><script>const modules={'Tableau de bord':['Rendez-vous : 3','Patients fictifs : 2','Consultations : 1'],'Patients':['Patient Démo A','Patient Démo B'],'Rendez-vous':['09:00 — Patient Démo A','10:30 — Patient Démo B','11:00 — Créneau fictif'],'Consultations':['Historique de démonstration','Compte rendu — à valider'],'Examens cardiaques':['ECG','Holter','Échocardiographie'],'Ordonnances':['Module prévu — aucune prescription réelle'],'Facturation':['Factures de démonstration'],'Paramètres':['Médecin / Secrétariat — rôles prévus','Sécurité et sauvegardes — à implémenter']};const nav=document.querySelector('#nav'),view=document.querySelector('#view');function show(name){document.querySelector('#title').textContent=name;view.replaceChildren();const grid=document.createElement('div');grid.className='grid';for(const value of modules[name]){const a=document.createElement('article');a.textContent=value;grid.append(a)}view.append(grid);for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of Object.keys(modules)){const b=document.createElement('button');b.textContent=name;b.onclick=()=>show(name);nav.append(b)}const originalShow=show;const patients=[...modules.Patients],appointments=[...modules['Rendez-vous']];function addForm(name){if(!['Patients','Rendez-vous'].includes(name))return;const form=document.createElement('form'),field=document.createElement('input'),submit=document.createElement('button'),note=document.createElement('small');field.required=true;field.maxLength=80;field.placeholder=name==='Patients'?'Alias fictif (ex. Démo C)':'Créneau fictif (ex. 14:00)';note.textContent='Ne saisissez aucune donnée réelle. Les ajouts disparaissent au rechargement.';submit.textContent='Ajouter une entrée de démonstration';form.append(note,field,submit);form.onsubmit=e=>{e.preventDefault();const value=field.value.trim();if(!value)return;modules[name].push('Démo — '+value);show(name)};const a=document.createElement('article');a.append(form);view.prepend(a)}show=function(name){originalShow(name);addForm(name)};show('Tableau de bord');</script></html>
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Louest Cardio · Cabinet</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#163448;font:15px/1.5 system-ui}aside{background:#102f43;color:white;padding:24px 16px}h2{font-size:20px;margin:0 0 18px}h1{letter-spacing:-1px;font-size:29px;margin:10px 0}svg{vertical-align:middle;margin-right:8px}nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}nav{overflow:auto;flex-wrap:nowrap}button,input,select,textarea{font:inherit;padding:10px 13px;border-radius:10px;border:1px solid #cedbe3;background:white;color:inherit;max-width:100%}button{cursor:pointer;white-space:nowrap;color:#006d69;background:#e4f5f3;border:0;font-weight:600}button:hover{filter:brightness(.93)}nav button{color:#c7dae5;background:none;text-align:left;font-weight:500}nav button.active,.primary{background:#007a74;color:white}main{min-width:0;width:100%;max-width:1230px;padding:4vw;margin:0 auto}header,.between{justify-content:space-between}small,label{font-size:13px;color:#526c7d}small{display:block}article,form{background:white;border:1px solid #dfe7ee;padding:18px;border-radius:16px;margin:12px 0;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin:16px 0}.stats article{margin:0}.stats b{font-size:24px;display:block}form{display:flex;align-items:end;flex-wrap:wrap;gap:10px}label{flex:1;min-width:min(145px,100%)}input,select,textarea{display:block;width:100%;margin-top:4px;font-size:16px;color:#163448}input[type=date]{width:auto}time{font-weight:bold;color:#00766e;font-size:18px}.grow{flex:1;min-width:130px}.pill{border-radius:20px;background:#edf2fc;color:#345080;padding:5px 10px;font-size:13px}.s1{background:#fff1cf;color:#805310}.s3{background:#ddf6eb;color:#136148}.s4,#error{color:#ae3535}#error{font-weight:600}hr{border:0;border-top:1px solid #e5edf3;margin:15px 0}p{white-space:pre-wrap}header small{font-weight:700;letter-spacing:.6px}button.danger{color:#94353e;background:#fff1f2}
+@media(min-width:850px){body{display:grid;grid-template-columns:245px 1fr;min-height:100vh}nav{display:grid;margin-top:36px}aside{padding-top:40px}}
+@media print{aside,button,form,header,.stats{display:none!important}article{break-inside:avoid}body{display:block;background:white}}
+</style></head><body>
+<aside><h2><svg width="36" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h2><nav></nav></aside>
+<main><header class="row"><small>DÉMO · DONNÉES FICTIVES UNIQUEMENT</small><button id="account"></button></header>
+<div id="error" role="alert"></div><div id="view"></div></main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), view=$('#view');
+const pages=['Tableau de bord','Patients','Rendez-vous','Salle d’attente','Consultations','Examens cardiaques','Ordonnances','Facturation','Paramètres'];
+const states=['Prévu','En attente','En consultation','Terminé','Annulé'];
+const types=['Consultation','ECG','Holter','Échocardiographie'];
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Algiers'});
+const date=d=>d.split('-').reverse().join('/');
+const money=n=>n.toLocaleString('fr-FR')+' DA';
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function visit(p,d,t,k=0,s=0){return {p,d,t,k,s,note:'',draft:'',fee:0,paid:0}}
+function sample(){return {patients:['Démo A','Démo B','Démo C'],visits:[visit(0,today(),'09:00',0,3),visit(1,today(),'10:30',1,1),visit(2,today(),'11:00')]}}
+let db=sample(),page=0,day=today(),detail=-1,secretary=false,token='',revision=0,busy=false;
+const btn=(name,action,cls='')=>`<button type="button" class="${cls}" onclick="${action}">${name}</button>`;
+const field=(label,html)=>`<label>${label}${html}</label>`;
+const options=a=>a.map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join('');
+const stat=(title,value)=>`<article><small>${title}</small><b>${value}</b></article>`;
+function go(i,id=-1){page=i;detail=id;$('#error').textContent='';render()}
+$('#account').onclick=()=>go(8);
+function render(){
+ $('#account').textContent=(token?'Cloud · ':'Session locale · ')+(secretary?'Secrétariat':'Médecin');
+ $('nav').innerHTML=pages.map((x,i)=>secretary&&[4,5,6].includes(i)?'':btn(x,'go('+i+')',page===i?'active':'')).join('');
+ let html='<h1>'+pages[page]+'</h1>';
+ const visits=db.visits.map((v,i)=>({...v,i})).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+ let list=visits.filter(v=>v.d===day);
+ if([0,2,3,7].includes(page))html+=`<div class="row between"><input aria-label="Journée" type="date" value="${day}" onchange="day=this.value||today();render()">${btn('Aujourd’hui','day=today();render()')}${page!==2?btn('+ Rendez-vous','go(2)','primary'):''}</div>`;
+ if(page===0||page===7){
+ const count=s=>list.filter(v=>v.s===s).length,sum=f=>list.reduce((n,v)=>n+v[f],0);
+ html+='<div class="stats">'+(page===0?stat('Rendez-vous',list.length-count(4))+stat('En attente',count(1))+stat('Terminés',count(3)):stat('Facturé',money(sum('fee'))))+stat('Réglé',money(sum('paid')))+stat('Reste dû',money(sum('fee')-sum('paid')))+'</div>';
+ html+=page===0?'<h2>Planning du '+date(day)+'</h2>':btn('Imprimer le journal','print()');
+ }
+ if(page===1){
+ html+=`<form data-op="patient">${field('Alias fictif','<input name="alias" maxlength="48" required placeholder="Ex. Démo D">')}<button class="primary">Ajouter</button></form>
+ <input type="search" aria-label="Recherche" placeholder="Rechercher un dossier…" oninput="filterPatients(this.value)">`;
+ html+=db.patients.map((p,i)=>`<article class="patient"><div class="row between"><b>#${i+1} · ${esc(p)}</b>${btn('Dossier','go(1,'+i+')')}${btn('+ RDV','go(2,'+i+')')}</div>
+ ${detail===i?visits.filter(v=>v.p===i).map(v=>'<hr>'+date(v.d)+' · '+v.t+' · '+types[v.k]+' · '+states[v.s]+' · Solde '+money(v.fee-v.paid)+(!secretary?'<p>'+esc(v.note)+'</p>':'')).join('')||'Aucun rendez-vous':''}</article>`).join('');
+ }else if(page===8)html+=settings();
+ else{
+ if(page===2)html+=`<form data-op="book">${field('Patient','<select name="p">'+options(db.patients)+'</select>')}${field('Acte','<select name="k">'+options(types)+'</select>')}${field('Heure · '+date(day),'<input type="time" name="t" required>')}<button class="primary">Réserver</button></form>`;
+ if(page===3)list=list.filter(v=>v.s===1);
+ if([4,5,6].includes(page))list=visits.filter(v=>[2,3].includes(v.s)&&(page!==5||v.k>0)).reverse();
+ if(page===7)list=list.filter(v=>v.s===3);
+ html+=list.map(card).join('')||'<article>Aucune entrée. Vérifiez la date ou le statut du rendez-vous.</article>';
+ }
+ view.innerHTML=html;
+ if(page===2&&detail>=0)$('[name=p]').value=detail;
+}
+function filterPatients(q){document.querySelectorAll('.patient').forEach(el=>el.hidden=!el.querySelector('b').textContent.toLowerCase().includes(q.trim().toLowerCase()))}
+function card(v){
+ const i=v.i;
+ let content=`<div class="row"><time>${v.t}</time><div class="grow"><b>${esc(db.patients[v.p])}</b><small>${date(v.d)} · ${types[v.k]}</small></div><span class="pill s${v.s}">${states[v.s]}</span></div>`;
+ if([0,2,3].includes(page)){
+ content+='<hr><div class="row">'+btn('Dossier','go(1,'+v.p+')');
+ if(v.s<3)content+=btn(['Arrivée','Commencer','Terminer'][v.s],'transition('+i+','+(v.s+1)+')','primary');
+ if(v.s<2)content+=btn('Annuler','transition('+i+',4)','danger');
+ if(v.s===3)content+=btn('Caisse','go(7)');
+ content+='</div>';
+ }
+ if([4,5,6].includes(page)&&!secretary){
+ let key=page===6?'draft':'note';
+ content+=`<form data-op="${key}" data-id="${i}">${field(page===6?'Brouillon fictif · sans valeur médicale':'Compte rendu fictif','<textarea name="body" maxlength="1800">'+esc(v[key])+'</textarea>')}<button>Enregistrer</button></form>`;
+ }
+ if(page===7){
+ content+='<p>Facture démo #'+(i+1)+' · '+money(v.fee)+' · Réglé '+money(v.paid)+' · Solde '+money(v.fee-v.paid)+'</p>';
+ if(!v.fee||v.fee>v.paid)content+=`<form data-op="bill" data-id="${i}">${field('Total DA','<input name="fee" type="number" required min="1" max="99999999" value="'+(v.fee||'')+'" '+(v.fee?'readonly':'')+'>')}${field('Nouveau versement DA','<input name="amount" type="number" min="0" required value="0">')}<button>Valider</button></form>`;
+ }
+ return '<article>'+content+'</article>';
+}
+const base='https://jfyisxycvmzofbqxjjrg.supabase.co',apikey='sb_publishable_3hAsu_mU4YsVVb72nq6Bzg_IVRUX7Yr';
+function settings(){
+ return '<article><h2>Vue de démonstration</h2><p>Simulation visuelle uniquement, sans séparation des droits. N’utilisez aucune donnée réelle.</p>'+btn(secretary?'Passer en vue médecin':'Passer en vue secrétariat','secretary=!secretary;render()')+'</article><article><h2>Louest Central</h2>'+
+ (token?'<p>Compte connecté · Version '+revision+'. Chaque modification est enregistrée en ligne. Rechargez pour quitter la session.</p>'+btn('Déconnexion','location.reload()'):
+ `<p>Les modifications locales disparaissent au rechargement. La connexion ouvre la démo privée du compte et remplace la session locale sans importer ses modifications.</p>
+ <form data-op="login">${field('E-mail','<input name="email" type="email" autocomplete="username" required>')}${field('Mot de passe','<input name="password" type="password" autocomplete="current-password" required>')}<button>Se connecter</button></form>`)+'</article>';
+}
+async function post(path,body,auth){
+ const response=await fetch(base+path,{method:'POST',headers:{apikey,'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+ if(!response.ok)throw Error(response.status===409?'Version modifiée ailleurs. Reconnectez-vous.':'Échec de connexion ou de sauvegarde. Vérifiez votre compte et le réseau.');
+ return response.json();
+}
+const rpc=(auth,body)=>post('/rest/v1/rpc/cardio_demo',body,auth);
+function valid(data){
+ return Array.isArray(data?.patients)&&data.patients.length&&data.patients.every(p=>typeof p==='string')&&Array.isArray(data.visits)&&data.visits.every(v=>Number.isInteger(v.p)&&data.patients[v.p]&&Number.isInteger(v.s)&&states[v.s]&&Number.isInteger(v.k)&&types[v.k]&&typeof v.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(v.d)&&typeof v.t==='string'&&/^\d\d:\d\d$/.test(v.t)&&[v.fee,v.paid].every(Number.isSafeInteger)&&v.fee>=v.paid&&v.paid>=0);
+}
+async function execute(task){
+ if(busy)return;
+ busy=true;document.body.inert=true;
+ $('#error').textContent=token?'Synchronisation…':'';
+ try{await task();go(page,detail)}
+ catch(e){$('#error').textContent=e.message;$('#error').scrollIntoView()}
+ finally{busy=false;document.body.inert=false}
+}
+async function save(next){
+ if(!valid(next))throw Error('Données incorrectes.');
+ if(token)revision=(await rpc(token,{expected:revision,snapshot:next})).revision;
+ db=next;
+}
+function transition(i,s){
+ if(s===4&&!confirm('Annuler ce rendez-vous ?'))return;
+ execute(async()=>{
+ const next=structuredClone(db);
+ if(s===2&&db.visits.some(v=>v.s===2&&v.d===day))throw Error('Une consultation est déjà ouverte.');
+ next.visits[i].s=s;await save(next);
+ });
+}
+view.onsubmit=e=>{
+ e.preventDefault();
+ const f=e.target,op=f.dataset.op,fields=Object.fromEntries(new FormData(f));
+ execute(async()=>{
+ if(op==='login'){
+ if(!confirm('Ouvrir le compte et quitter les données locales ?'))return;
+ const auth=await post('/auth/v1/token?grant_type=password',fields);
+ const result=await rpc(auth.access_token,{});
+ const data=result.data??sample();
+ if(!valid(data))throw Error('Format incompatible.');
+ db=data;token=auth.access_token;revision=result.revision;page=0;return;
+ }
+ const next=structuredClone(db),v=next.visits[f.dataset.id];
+ if(op==='patient'){
+ const alias=fields.alias.trim();
+ if(!alias||db.patients.some(x=>x.toLowerCase()===alias.toLowerCase()))throw Error('Alias vide ou déjà utilisé.');
+ next.patients.push(alias);
+ }else if(op==='book'){
+ if(next.visits.some(x=>x.d===day&&x.t===fields.t&&x.s!==4))throw Error('Créneau déjà réservé.');
+ next.visits.push(visit(+fields.p,day,fields.t,+fields.k));
+ }else if(op==='bill'){
+ const total=+fields.fee,paid=v.paid+Number(fields.amount);
+ if(paid>total)throw Error('Versement supérieur au solde.');
+ v.fee=total;v.paid=paid;
+ }else if(!secretary&&['note','draft'].includes(op))v[op]=fields.body.trim();
+ await save(next);
+ });
+};
+render();
+</script></body></html>
