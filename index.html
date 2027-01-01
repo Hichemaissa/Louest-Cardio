@@ -87,8 +87,9 @@ form[data-op="bill"] output[data-tone="ok"]{background:#dcf7eb;color:#076049}
 form[data-op="bill"] output[data-tone="error"]{background:#ffebe7;color:#912a16}
 .slot:focus{outline:3px solid #149a8d;outline-offset:2px}
 @media(max-width:600px){.flow button{flex:1 1 120px}.patient.row{flex-wrap:wrap}.flow .nextTag{flex-basis:100%}}
+.workspacePicker{display:grid;gap:6px;padding:10px 0 14px;border-bottom:1px solid #456278}.workspacePicker button{text-align:left;border:1px solid #557688;background:#193c50;color:#d6e8f0;padding:10px;white-space:normal}.workspacePicker button.active{background:#d9f7ed;color:#075747;border-color:#a0e4d2}.workspacePicker small{display:block;font-size:11px;opacity:.8}.routeStrip{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 18px}.routeStrip span{padding:6px 9px;border-radius:999px;background:#e8eef2;color:#526a79;font-size:12px}.routeStrip span.on{background:#d5f5e8;color:#05654d;font-weight:700}.workspaceLabel{font-size:11px;color:#91b8cb;font-weight:700;letter-spacing:.08em}.workspacePicker button:focus-visible{outline:2px solid #80f5d9}@media(max-width:849px){.workspacePicker{display:flex;padding:4px 0;gap:5px;overflow-x:auto}.workspacePicker button{flex:1;font-size:12px;padding:7px 8px}.workspacePicker small{display:none}#error:not(:empty){top:180px}}@media print{.routeStrip,.workspacePicker{display:none!important}}
 </style></head><body>
-<aside><h2><svg width="36" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h2><select class="mobileJump" id="mobileJump" aria-label="Aller à une section" onchange="go(Number(this.value))"></select><nav aria-label="Navigation principale"></nav></aside>
+<aside><h2><svg width="36" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h2><div id="workspacePicker" class="workspacePicker" aria-label="Espaces de travail"></div><select class="mobileJump" id="mobileJump" aria-label="Aller à une section" onchange="go(Number(this.value))"></select><nav aria-label="Navigation principale"></nav></aside>
 <main><header class="row"><div class="headerBrand"><small>DÉMO · DONNÉES FICTIVES UNIQUEMENT</small><strong>Votre cabinet, une étape à la fois</strong></div><button id="account"></button></header>
 <div id="error" role="alert"></div><div id="view"></div></main><section id="paper"></section>
 <script>
@@ -115,7 +116,13 @@ const money=n=>n.toLocaleString('fr-FR')+' DA';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function visit(p,d,t,k=0,s=0){return {p,d,t,k,s,note:'',draft:'',fee:0,paid:0}}
 function sample(){return {patients:[],visits:[],profiles:{}}}
-let db=sample(),page=0,day=today(),detail=-1,secretary=false,token='',revision=0,busy=false;
+let db=sample(),page=0,day=today(),detail=-1,secretary=true,token='',revision=0,busy=false,workspace='accueil',teamRole='owner';
+const spaces={accueil:{label:'Accueil',sub:'Secrétariat · patients et caisse',pages:[0,1,2,3,7,10]},cabinet:{label:'Cabinet médical',sub:'Médecin · soins et documents',pages:[0,3,1,4,5,6]},gestion:{label:'Gestion',sub:'Médecin · finances et réglages',pages:[0,7,9,8,10]}};
+function allowedSpaces(){return teamRole==='secretary'?['accueil']:Object.keys(spaces)}
+function currentPages(){return teamRole==='secretary'?[0,1,2,3,7]:spaces[workspace].pages}
+function setSpace(key){if(!allowedSpaces().includes(key))return;workspace=key;secretary=key!=='cabinet';go(0)}
+function ensureSpace(i){if(currentPages().includes(i))return true;if(teamRole==='secretary')return false;const key=allowedSpaces().find(k=>spaces[k].pages.includes(i));if(!key)return false;workspace=key;secretary=key!=='cabinet';return true}
+function routeStrip(){return '<div class="routeStrip" aria-label="Parcours patient">'+['Accueil','Attente','Consultation','Caisse'].map((x,i)=>'<span class="'+((workspace==='accueil'?(page===3?1:page===7?3:0):workspace==='cabinet'?2:3)===i?'on':'')+'">'+(i+1)+' · '+x+'</span>').join('')+'</div>'}
 const patientVisible=(i,data=db)=>!data.archivedPatients?.includes(i);
 const patientOptions=data=>data.patients.map((name,i)=>patientVisible(i,data)?'<option value="'+i+'">'+esc(patientCode(i)+' · '+name)+'</option>':'').join('');
 const demoNames=new Set(['Démo A','Démo B','Démo C']);
@@ -129,7 +136,7 @@ function retireDemoData(data,ids=removableDemoPatients(data)){
  return next;
 }
 function removeDemoPatients(){
- const ids=removableDemoPatients(db);if(!ids.length)return;
+ const ids=removableDemoPatients(db);if(teamRole==='secretary'||!ids.length)return;
  if(!confirm('Retirer '+ids.length+' dossiers de démonstration et leurs rendez-vous fictifs ? Vos autres dossiers, paiements et historiques sont conservés.'))return;
  return execute(async()=>{const next=retireDemoData(db,ids);await save(next);page=1;detail=-1;notice=ids.length+' dossiers de démonstration retirés.'});
 }
@@ -138,17 +145,18 @@ const field=(label,html)=>`<label>${label}${html}</label>`;
 const options=a=>a.map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join('');
 const stat=(title,value)=>`<article><small>${title}</small><b>${value}</b></article>`;
 function go(i,id=-1){
+ if(!pages[i]||!ensureSpace(i))return;
  if(i===1&&id>=0&&!patientVisible(id))id=-1;
  const changed=i!==page||id!==detail;
  page=i;detail=id;$('#error').textContent='';render();
- if(changed&&i===10&&token)refreshLog();
+ if(changed&&i===10&&token&&teamRole==='owner')refreshLog();
  if(changed&&typeof window!=='undefined')window.scrollTo(0,0);
 }
-$('#account').onclick=()=>go(8);
+$('#account').onclick=()=>teamRole==='secretary'?staffAccount():go(8);
 const localKey='louest-cardio.demo.v1', tabKey=localKey+'.view', accessKey=localKey+'.access';
 let original=null;
 function rememberView(){
- try{sessionStorage.setItem(tabKey,JSON.stringify({day,page,secretary,cloud:!!token}))}catch{}
+ try{sessionStorage.setItem(tabKey,JSON.stringify({day,page,workspace,cloud:!!token}))}catch{}
 }
 function restoreView(cloud){
  try{
@@ -156,8 +164,8 @@ function restoreView(cloud){
  if(saved?.cloud!==cloud)return;
  if(typeof saved.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(saved.day))day=saved.day;
  if(Number.isInteger(saved.page)&&pages[saved.page])page=saved.page;
- secretary=saved.secretary===true;
- if(secretary&&[4,5,6].includes(page))page=0;
+ workspace=allowedSpaces().includes(saved.workspace)?saved.workspace:'accueil';secretary=workspace!=='cabinet';
+ if(!ensureSpace(page))page=0;
  }catch{}
 }
 function reconnect(){
@@ -282,7 +290,7 @@ function toggleSelection(){
  updateSelection();
 }
 function removeAppointments(ids){
- if(!ids.length||busy||page!==2)return;
+ if(teamRole==='secretary'||!ids.length||busy||page!==2)return;
  const rows=ids.map(i=>db.visits[i]);
  if(rows.some(v=>!removable(v)||v.d!==day))return;
  const names=rows.slice(0,6).map(v=>v.t+' · '+db.patients[v.p]).join('\n');
@@ -460,8 +468,7 @@ function remindersPanel(){
 icons.push('M5 17h14l-1-3V9a6 6 0 0 0-12 0v5z M10 20h4 M12 2v1');
 function navigation(){
  const waiting=db.visits.filter(v=>patientVisible(v.p)&&!v.deleted&&v.d===day&&v.s===1).length;
- const groups={0:'ACCUEIL',4:'CABINET',7:'GESTION'};
- return [0,1,2,3,10,4,5,6,7,9,8].map(i=>secretary&&[4,5,6].includes(i)?'':(groups[i]?'<span class="section">'+groups[i]+'</span>':'')+
+ return currentPages().map(i=>
  btn('<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>'+pages[i]+(i===3&&waiting?'<em>'+waiting+'</em>':''),'go('+i+')',i===page?'active':'')).join('');
 }
 function offset(d,n){
@@ -552,7 +559,7 @@ function folder(i,visits){
  (history.map(v=>'<hr><div class="row"><b>'+date(v.d)+' · '+v.t+'</b><span class="pill s'+v.s+'">'+states[v.s]+'</span>'+btn(v.s===3?'Caisse':'Planning','openVisit('+(v.s===3?7:2)+','+v.i+')')+'</div>'+summary(v)+'<div class="tariff">'+showPrice(v)+'</div>'+(!secretary?'<p>'+esc(v.note)+'</p>'+acts(v).filter(k=>v.reports?.[k]).map(k=>'<p><b>'+types[k]+'</b> '+esc(v.reports[k])+'</p>').join(''):'')).join('')||'<p>Aucun rendez-vous</p>')+'</article>';
 }
 function openVisit(section,id){
- day=db.visits[id].d;go(section);
+ day=db.visits[id].d;go(section,[4,5,6].includes(section)?id:-1);
  const target=document.getElementById('visit'+id);
  if(target){target.scrollIntoView({block:'center'});target.focus({preventScroll:true})}
 }
@@ -634,24 +641,28 @@ function queueSort(a,b){return (b.s-a.s)||arrival(a).localeCompare(arrival(b))||
 
 function render(){
  rememberView();
- $('#account').textContent=(token?'Cloud · ':'Sur cet appareil · ')+(secretary?'Secrétariat':'Médecin');
+ $('#account').textContent=(token?'Cloud · ':'Démo locale · ')+(teamRole==='secretary'?'Secrétaire':token?'Médecin · propriétaire':'Aperçu médecin');
+ $('#workspacePicker').innerHTML=allowedSpaces().map(k=>btn(spaces[k].label+'<small>'+spaces[k].sub+'</small>',"setSpace('"+k+"')",k===workspace?'active':'')).join('');
+ $('.headerBrand strong').textContent=spaces[workspace].label+' · '+spaces[workspace].sub;
  $('nav').innerHTML=navigation();
  $('nav').querySelector?.('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
- const jump=$('#mobileJump');jump.innerHTML=pages.map((v,i)=>secretary&&[4,5,6].includes(i)?'':'<option value="'+i+'" '+(i===page?'selected':'')+'>'+esc(v)+'</option>').join('');
+ const jump=$('#mobileJump');jump.innerHTML=currentPages().map(i=>'<option value="'+i+'" '+(i===page?'selected':'')+'>'+esc(pages[i])+'</option>').join('');
  const leads={0:'Vue d’ensemble du cabinet et accès rapides.',1:'Créer un dossier fictif, vérifier le téléphone et les accords.',2:'Choisir un patient, une date et une heure. Le statut initial est Prévu.',3:'Gérer les arrivées et transmettre au médecin.',10:'Paramétrer et vérifier les rappels avant tout envoi.'};
- let html='<h1>'+pages[page]+'</h1>'+(leads[page]?'<p class="pageLead">'+leads[page]+'</p>':'');
+ let html='<h1>'+pages[page]+'</h1>'+(leads[page]?'<p class="pageLead">'+(page===0?spaces[workspace].sub:leads[page])+'</p>':'')+(page!==8&&page!==10?routeStrip():'');
  const allVisits=db.visits.map((v,i)=>({...v,i})).filter(v=>patientVisible(v.p)).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
  const visits=allVisits.filter(v=>!v.deleted);
  let list=visits.filter(v=>v.d===day);
- if(page===0)html+='<div class="quickActions">'+btn('<b>＋ Nouveau patient</b><small>Créer un dossier</small>','go(1,-2)','primary')+btn('<b>＋ Rendez-vous</b><small>Réserver un créneau</small>','newBooking()')+btn('<b>Salle d’attente</b><small>Arrivées et consultations</small>','go(3)')+btn('<b>Rappels WhatsApp</b><small>Configuration et test</small>','go(10)')+btn('<b>Caisse</b><small>Encaissements</small>','go(7)')+'</div>';
+ if(page===0&&workspace==='cabinet')html+='<div class="quickActions">'+btn('<b>Salle d’attente</b><small>Appeler le prochain patient</small>','go(3)','primary')+btn('<b>Consultations</b><small>Ouvrir le dossier médical</small>','go(4)')+btn('<b>Examens cardiaques</b><small>ECG, Holter et échographie</small>','go(5)')+btn('<b>Ordonnances</b><small>Préparer les documents</small>','go(6)')+'</div>';
+ if(page===0&&workspace==='gestion')html+='<div class="quickActions">'+btn('<b>Caisse</b><small>Suivre les encaissements</small>','go(7)','primary')+btn('<b>Bilan</b><small>Activité et impayés</small>','go(9)')+btn('<b>Paramètres</b><small>Tarifs et compte</small>','go(8)')+btn('<b>Rappels WhatsApp</b><small>Configuration et test</small>','go(10)')+'</div>';
+ if(page===0&&workspace==='accueil')html+='<div class="quickActions">'+btn('<b>＋ Nouveau patient</b><small>Créer un dossier</small>','go(1,-2)','primary')+btn('<b>＋ Rendez-vous</b><small>Réserver un créneau</small>','newBooking()')+btn('<b>Salle d’attente</b><small>Arrivées et consultations</small>','go(3)')+(teamRole==='owner'?btn('<b>Rappels WhatsApp</b><small>Configuration et test</small>','go(10)'):'')+btn('<b>Caisse</b><small>Encaissements</small>','go(7)')+'</div>';
  if([0,2,3,7].includes(page))html+=`<div class="row between"><input aria-label="Journée" type="date" value="${day}" onchange="selectDay(this.value||today())">${btn('Aujourd’hui','selectDay(today())')}${page!==2?btn('+ Rendez-vous','go(2,-2)','primary'):''}</div>`;
  if([0,2].includes(page))html+='<div class="row between">'+btn('‹ 7 jours','selectDay(offset(day,-7))')+'<b>'+date(day)+'</b>'+btn('7 jours ›','selectDay(offset(day,7))')+'</div>'+week(visits);
  if(page===0||page===7){
  const count=s=>list.filter(v=>v.s===s).length,sum=f=>list.filter(v=>v.s===3).reduce((n,v)=>n+v[f],0);
  html+='<div class="stats">'+(page===0?stat('Rendez-vous',list.length-count(4))+stat('En attente',count(1))+stat('Terminés',count(3)):stat('Facturé',money(sum('fee'))))+stat('Réglé sur ces visites',money(sum('paid')))+stat('Reste dû',money(sum('fee')-sum('paid')))+'</div>';
- html+=page===0?'<h2>Planning du '+date(day)+'</h2>':'<h2>Visites du '+date(day)+'</h2>'+btn('Imprimer le journal','print()')+btn('Bilan et impayés','go(9)');
+ html+=page===0?'<h2>Planning du '+date(day)+'</h2>':'<h2>Visites du '+date(day)+'</h2>'+btn('Imprimer le journal','print()')+(teamRole==='owner'?btn('Bilan et impayés','go(9)'):'');
  }
- if([1,2,7].includes(page))html+=btn("Gérer les tarifs","go(8)");
+ if([1,2,7].includes(page)&&teamRole==='owner')html+=btn("Gérer les tarifs","go(8)");
  if(page===10)html+=remindersPanel();
  else if(page===9)html+=report(visits);
  else if(page===1&&detail>=0&&db.patients[detail]&&patientVisible(detail))html+=folder(detail,visits);
@@ -662,22 +673,22 @@ function render(){
  <div class="full" id="patientBooking" hidden><div class="guide">2 · Choisissez un créneau, puis enregistrez.</div>
  ${field('Date du rendez-vous','<input type="date" name="d" max="9999-12-31">')}${field('Heure du rendez-vous','<input type="time" name="t">')}<details class="advanced"><summary>Motif, examens et tarif (facultatif)</summary>${plan()}</details></div>
  <div class="submitRow"><button class="primary">Enregistrer le patient</button>${btn('Fermer','go(1)')}</div>
- </form></details>`+(removableDemoPatients(db).length?'<div class="actionbar">'+btn('Retirer les dossiers Démo A/B/C','removeDemoPatients()','danger')+'</div>':'')+toolbar(db.patients.filter((_,i)=>patientVisible(i)).length);
+ </form></details>`+(teamRole==='owner'&&removableDemoPatients(db).length?'<div class="actionbar">'+btn('Retirer les dossiers Démo A/B/C','removeDemoPatients()','danger')+'</div>':'')+toolbar(db.patients.filter((_,i)=>patientVisible(i)).length);
  if(!db.patients.some((_,i)=>patientVisible(i)))html+='<article><h2>Aucun patient</h2><p>Votre dossier est vide. Ajoutez votre premier patient fictif pour tester.</p>'+btn('+ Créer un dossier','go(1,-2)','primary')+'</article>';
  const byPatient=new Map();
  for(const v of visits){if(!byPatient.has(v.p))byPatient.set(v.p,[]);byPatient.get(v.p).push(v)}
  html+=db.patients.map((p,i)=>patientVisible(i)?`<article class="patient row" data-search="${searchText(i)}"><span class="number">${patientCode(i)}</span><div class="grow"><b>${esc(p)}</b><small>${esc([profile(i).phone,profile(i).town,wilayaName(profile(i).wilaya)].filter(Boolean).join(' · '))}</small></div>${btn('Dossier','go(1,'+i+')')}${patientFlow(i,byPatient.get(i)||[])}</article>`:'').reverse().join('');
  }else if(page===8)html+=ratesPanel()+settings();
  else{
- if(page===2)html+=bookingPanel()+appointmentTools(list,allVisits.filter(v=>v.deleted));
+ if(page===2)html+=bookingPanel()+(teamRole==='owner'?appointmentTools(list,allVisits.filter(v=>v.deleted)):'');
  if(page===3){
- html+=btn('+ Sans rendez-vous · patients','go(1)');
+ if(workspace==='accueil')html+=btn('+ Sans rendez-vous · patients','go(1)');
  list=list.filter(v=>[1,2].includes(v.s)).sort(queueSort);
  html+='<h2>En consultation et en attente · '+date(day)+'</h2><small>Ordre d’arrivée. À défaut, heure du rendez-vous.</small>';
  }
  if([4,5,6].includes(page))list=visits.filter(v=>[2,3].includes(v.s)&&(page!==5||acts(v).length>0)).reverse();
  if(page===7)list=list.filter(v=>v.s===3);
- if([4,5,6].includes(page))list.sort((a,b)=>(a.s-b.s));
+ if([4,5,6].includes(page)){list.sort((a,b)=>(a.s-b.s));if(detail>=0){list=list.filter(v=>v.i===detail);html+=btn('Retour aux consultations','go('+page+')');}}
  if(list.length)html+=toolbar(list.length);
  html+=list.map((v,i)=>card(v,i)).join('')||'<article>Aucune entrée. Vérifiez la date ou le statut du rendez-vous.</article>';
  }
@@ -692,18 +703,20 @@ function card(v,position){
  let content=`<div class="row"><time>${v.t}</time><div class="grow"><b>${esc(db.patients[v.p])}</b> <span class="number">${patientCode(v.p)}</span><small>${date(v.d)} · ${summary(v)}</small></div><span class="pill s${v.s}">${states[v.s]}</span></div>`;
  if(v.walkIn)content+='<span class="badge">Sans rendez-vous</span>';
  if(page===3)content+='<small>'+(v.s===2?'En cours':'Rang '+(position+1-(db.visits.some(x=>x.s===2&&x.d===day)?1:0)))+' · '+(v.arrived?'Arrivée à ':'Prévu à ')+arrival(v)+'</small>';
- if([0,2,3].includes(page)&&v.s===0)content+=moveForm(v);
+ if([0,2,3].includes(page)&&v.s===0&&workspace==='accueil')content+=moveForm(v);
  content+='<div class="tariff">'+showPrice(v)+'</div>';
- if([0,2,3,4].includes(page)&&v.s!==4){
+ if([0,2,3,4].includes(page)&&v.s!==4&&(teamRole==='owner'||v.s===0)){
  content+='<details><summary>Modifier la visite, les examens et le tarif</summary><form data-op="plan" data-lock="'+(priced(v)?'yes':'no')+'" data-id="'+i+'">'+plan(v)+'<button class="primary">Enregistrer la visite</button></form></details>';
  }
  if([0,2,3].includes(page)){
  content+='<hr><div class="row">'+btn('Dossier','go(1,'+v.p+')');
- if(v.s<3)content+=btn(['Arrivée','Commencer','Terminer'][v.s],'transition('+i+','+(v.s+1)+')','primary');
+ if(v.s===0&&workspace==='accueil')content+=btn('Arrivée','transition('+i+',1)','primary');
+ if(v.s===1&&workspace==='cabinet')content+=btn('Commencer','transition('+i+',2)','primary');
+ if(v.s===2&&workspace==='cabinet')content+=btn('Ouvrir la consultation','openVisit(4,'+i+')','primary');
  if(v.s<2)content+=btn('Annuler','transition('+i+',4)','danger');
- if(page===2&&removable(v))content+=btn('Supprimer','removeAppointments(['+i+'])','danger');
+ if(page===2&&teamRole==='owner'&&removable(v))content+=btn('Supprimer','removeAppointments(['+i+'])','danger');
  if(v.s===3)content+=btn('Caisse','openVisit(7,'+i+')');
- if(v.s===2&&!secretary)content+=btn('Ouvrir la consultation','openVisit(4,'+i+')');
+
  content+='</div>';
  }
  if([4,5,6].includes(page)&&!secretary)content+='<div class="actionbar">'+btn('Dossier','go(1,'+v.p+')')+(page!==4?btn('Consultation','openVisit(4,'+i+')'):'')+(page!==5&&acts(v).length?btn('Examens','openVisit(5,'+i+')'):'')+(page!==6?btn('Ordonnance','openVisit(6,'+i+')'):'')+(v.s===2?btn('Terminer','transition('+i+',3)','primary'):btn('Caisse','openVisit(7,'+i+')'))+'</div>';
@@ -728,7 +741,7 @@ function card(v,position){
 }
 const base='https://jfyisxycvmzofbqxjjrg.supabase.co',apikey='sb_publishable_3hAsu_mU4YsVVb72nq6Bzg_IVRUX7Yr';
 function settings(){
- return '<article><h2>Vue de démonstration</h2><p>Simulation visuelle uniquement, sans séparation des droits. N’utilisez aucune donnée réelle.</p>'+btn(secretary?'Passer en vue médecin':'Passer en vue secrétariat','secretary=!secretary;render()')+'</article><article><h2>Louest Central</h2>'+
+ return '<article><h2>Espaces de travail</h2><p>Le médecin supervise les trois espaces. Un compte secrétaire lié ne reçoit que les données administratives. En démo locale, les espaces sont des aperçus. Ne saisissez aucune donnée réelle.</p></article>'+(token&&teamRole==='owner'?teamPanel():'')+'<article><h2>Louest Central</h2>'+
  (token?'<p>Compte connecté · Version '+revision+'. Chaque modification est enregistrée en ligne. Session limitée à cet onglet.</p>'+btn('Déconnexion','logout()'):
  `<p>Les données fictives restent dans ce navigateur jusqu’à effacement du stockage. La démo en ligne est séparée. Les dossiers locaux ne sont pas transférés.</p>
  <form data-op="login">${field('E-mail','<input name="email" type="email" autocomplete="username" required>')}${field('Mot de passe','<input name="password" type="password" autocomplete="current-password" required>')}<button>Se connecter</button></form>`)+'</article>';
@@ -738,7 +751,24 @@ async function post(path,body,auth){
  if(!response.ok)throw Error(response.status===409?'Version modifiée ailleurs. Reconnectez-vous.':'Échec de connexion ou de sauvegarde. Vérifiez votre compte et le réseau.');
  return response.json();
 }
-const rpc=(auth,body)=>post('/rest/v1/rpc/cardio_demo',body,auth);
+let teamInfo={role:'owner',hasSecretary:false},inviteCode='',staffPoll=null;
+function teamControl(auth,action='status',invitation=null){return post('/rest/v1/rpc/cardio_team_control',{action,invitation},auth)}
+async function identifyTeam(auth){const result=await teamControl(auth);if(!['owner','secretary'].includes(result.role))throw Error('Rôle non vérifié.');teamInfo=result;teamRole=result.role;if(teamRole==='secretary'){workspace='accueil';secretary=true;page=0;detail=-1;}return result}
+function rpc(auth,body){if(teamRole==='secretary'){if(body.snapshot){const raw=body.snapshot;const snapshot={...raw,visits:raw.visits.map(v=>{const out={...v};delete out.rid;delete out.event;delete out.reports;return out})};delete snapshot.reminderJobs;delete snapshot.reminders;body={...body,snapshot};}return post('/rest/v1/rpc/cardio_secretary_snapshot',body,auth)}return post('/rest/v1/rpc/cardio_demo',body,auth)}
+function teamPanel(){return '<article><h2>Comptes du cabinet</h2><p>Deux comptes distincts : médecin propriétaire et secrétaire. Le serveur vérifie les droits de la secrétaire. Démonstration · données fictives uniquement.</p>'+
+ (teamInfo.hasSecretary?'<p class="paidTag">Secrétaire liée au cabinet.</p>'+btn('Retirer l’accès secrétaire',"teamAction('revoke')",'danger'):btn('Générer un code pour la secrétaire',"teamAction('invite')",'primary'))+
+ (inviteCode?'<div class="guide"><b>Code d’invitation (24 h, usage unique)</b><p id="inviteCode">'+esc(inviteCode)+'</p>'+btn('Copier le code',"navigator.clipboard.writeText(inviteCode)")+'</div>':'')+
+ '<details><summary>Je suis la secrétaire · rejoindre un cabinet</summary><form data-op="joinTeam">'+field('Code remis par le médecin','<input name="invitation" autocomplete="off" maxlength="32" required>')+'<button>Rejoindre le cabinet</button></form><p>Votre compte personnel reste distinct. Le médecin peut retirer l’accès à tout moment.</p></details></article>'}
+async function teamAction(action,code=null){if(!token||busy)return;if(action==='revoke'&&!confirm('Retirer les droits de la secrétaire et invalider les invitations ?'))return;
+ if(action==='leave'&&!confirm('Quitter le cabinet ?'))return;
+ if(action==='accept'&&!confirm('Rejoindre le cabinet avec ce compte secrétaire ?'))return;
+ return execute(async()=>{const result=await teamControl(token,action,code);teamInfo=result;inviteCode=result.code||'';if(action==='accept'||action==='leave'){location.reload();return;}if(action==='invite'){const current=await rpc(token,{});if(current.data){db=current.data;revision=current.revision;}}notice=action==='invite'?'Invitation créée.':'Accès retiré.';});}
+function staffAccount(){let dialog=$('#staffAccount');if(!dialog){dialog=document.createElement('dialog');dialog.id='staffAccount';document.body.append(dialog)}dialog.innerHTML='<h2>Compte secrétaire</h2><p>Accès limité aux dossiers administratifs et aux encaissements. Démo uniquement.</p><div class="row">'+btn('Actualiser les données','refreshTeam(true)')+btn('Quitter le cabinet',"teamAction('leave')",'danger')+btn('Déconnexion','logout()')+btn('Fermer',"document.getElementById('staffAccount').close()")+'</div>';dialog.showModal()}
+async function refreshTeam(manual=false){if(!token||busy||(!manual&&(document.activeElement?.matches('input,textarea,select')||view.querySelector('form[data-dirty="1"]')||view.querySelector('details[open] form'))))return;
+ try{const info=await teamControl(token);if(info.role!==teamRole){db=sample();view.innerHTML='';location.reload();return;}const current=await rpc(token,{});if(busy||(!manual&&view.querySelector('form[data-dirty="1"]')))return;if(manual||current.revision!==revision){if(!current.data||!valid(current.data))throw Error();db=current.data;revision=current.revision;render();if(manual)notice='Données actualisées.';}}
+ catch{if(teamRole==='secretary'){db=sample();view.innerHTML='<article>Accès expiré ou connexion interrompue. Reconnectez-vous.</article>'+btn('Reconnecter','reconnect()');}else if(manual)$('#error').textContent='Actualisation indisponible.';}}
+function beginTeamPoll(){clearInterval(staffPoll);if(token)staffPoll=setInterval(()=>refreshTeam(),15000);}
+
 function valid(data){
  if(data?.archivedPatients!==undefined&&(!Array.isArray(data.archivedPatients)||data.archivedPatients.some(i=>!Number.isInteger(i)||i<0||i>=data.patients?.length)))return false;
  if(data?.reminders&&(!['fr','ar'].every(k=>typeof data.reminders[k]==='string')||!['wa','sms'].includes(data.reminders.channel)||!['ar','fr'].includes(data.reminders.language)))return false;
@@ -760,7 +790,7 @@ async function save(next){
  markChanges(db,next);
  if(next.reminders)next.reminderJobs=reminderPlan(next).jobs;
  if(!valid(next))throw Error('Données incorrectes.');
- if(token)revision=(await rpc(token,{expected:revision,snapshot:next})).revision;
+ if(token){const saved=await rpc(token,{expected:revision,snapshot:next});revision=saved.revision;if(teamRole==='secretary'){if(!valid(saved.data))throw Error('Réponse du serveur incompatible. Actualisez.');db=saved.data;return;}}
  else{
  let current;
  try{current=localStorage.getItem(localKey)}catch{throw Error('Stockage bloqué. Modification non enregistrée.')}
@@ -772,6 +802,8 @@ async function save(next){
  db=next;
 }
 function transition(i,s){
+ if((s===2||s===3)&&workspace!=='cabinet')return;
+ if(teamRole==='secretary'&&s!==1&&s!==4)return;
  if(s===4&&!confirm('Annuler ce rendez-vous ?'))return;
  execute(async()=>{
  const next=structuredClone(db);
@@ -780,6 +812,8 @@ function transition(i,s){
  if(s===2&&db.visits.some(v=>!v.deleted&&v.s===2&&v.d===day))throw Error('Une consultation est déjà ouverte.');
  if(s===1)next.visits[i].arrived=Date.now();
  next.visits[i].s=s;await save(next);
+ if(s===2){workspace='cabinet';secretary=false;page=4;detail=i;notice='Consultation ouverte.';}
+ if(s===3){workspace='cabinet';secretary=false;page=4;detail=i;notice='Consultation terminée · prête pour la caisse.';}
  });
 }
 function readPrice(value){
@@ -795,18 +829,21 @@ function book(next,p,d,t,fields){
  if(fee!=null&&fee!==''){row.fee=readPrice(fee);row.priced=true}
  next.visits.push(row);
 }
+view.addEventListener('input',e=>{const form=e.target.closest('form');if(form)form.dataset.dirty='1';});
 view.onsubmit=e=>{
  e.preventDefault();
  const f=e.target,op=f.dataset.op,fields=Object.fromEntries(new FormData(f));
+ if(op==='joinTeam'){if(teamRole==='owner')teamAction('accept',fields.invitation);return;}
  execute(async()=>{
  if(op==='login'){
  if(!confirm('Ouvrir le compte et quitter les données locales ?'))return;
  const auth=await post('/auth/v1/token?grant_type=password',fields);
+ await identifyTeam(auth.access_token);
  const result=await rpc(auth.access_token,{});
  const data=result.data??sample();
  if(!valid(data))throw Error('Format incompatible.');
  sessionStorage.setItem(accessKey,auth.access_token);
- db=data;token=auth.access_token;revision=result.revision;page=0;restoreView(true);return;
+ db=data;token=auth.access_token;revision=result.revision;page=0;restoreView(true);beginTeamPoll();return;
  }
  const next=structuredClone(db),v=next.visits[f.dataset.id];
  if(op==='reminders'){
@@ -846,16 +883,16 @@ view.onsubmit=e=>{
  if(paid>total)throw Error('Versement supérieur au solde.');
  if(paid>v.paid)v.payments=[...(v.payments||[]),{date:today(),amount:paid-v.paid,method:methods[Number(fields.method||0)]||methods[0]}];
  v.fee=total;v.paid=paid;
- }else if(!secretary&&op==='reports'){
+ }else if(teamRole==='owner'&&!secretary&&op==='reports'){
  v.reports={...v.reports};
  for(const k of acts(v))v.reports[k]=fields['report'+k].trim();
- }else if(!secretary&&['note','draft'].includes(op))v[op]=fields.body.trim();
+ }else if(teamRole==='owner'&&!secretary&&['note','draft'].includes(op))v[op]=fields.body.trim();
  else throw Error('Action indisponible dans cette vue.');
  await save(next);
  if(op==='reminders')notice='Préférences enregistrées · '+(next.reminders.enabled?'planification active':'planification désactivée');
  if(op==='profile')notice='Fiche mise à jour';
  if(op==='move'){day=v.d;notice='Rendez-vous reporté au '+date(day)+' à '+v.t}
- if(op==='book'){day=fields.d;detail=-1;notice='Rendez-vous enregistré · '+date(day)+' à '+fields.t+'. Vérifiez les rappels dans Rappels automatiques.'}
+ if(op==='book'){day=fields.d;detail=-1;notice='Rendez-vous enregistré · '+date(day)+' à '+fields.t+(teamRole==='owner'?'. Vérifiez les rappels dans Rappels automatiques.':'')}
  if(op==='note'||op==='draft')notice='Document enregistré';
  if(op==='reports')notice='Comptes rendus enregistrés';
  if(op==='rates')notice='Tarifs enregistrés';
@@ -875,11 +912,12 @@ async function start(){
  document.body.inert=true;
  $('#error').textContent='Chargement du planning en ligne…';
  try{
+ await identifyTeam(access);
  const result=await rpc(access,{});
  const data=result.data??sample();
  if(!valid(data))throw Error();
  db=data;token=access;revision=result.revision;restoreView(true);
- $('#error').textContent='';render();
+ $('#error').textContent='';render();beginTeamPoll();
  }catch{
  $('#error').textContent='Planning en ligne indisponible. Réessayez ou reconnectez-vous. Les données locales restent séparées.';
  view.innerHTML=btn('Réessayer','location.reload()')+btn('Ouvrir la connexion','reconnect()')+btn('Retour au mode local','logout()');
@@ -898,7 +936,7 @@ async function start(){
  if(ids.length){const clean=retireDemoData(stored,ids);if(localStorage.getItem(localKey)!==original)throw Error('Données locales modifiées. Rechargez.');const encoded=JSON.stringify(clean);localStorage.setItem(localKey,encoded);original=encoded;db=clean;}
  }
  restoreView(false);
- try{if(sessionStorage.getItem(tabKey+'.login')){sessionStorage.removeItem(tabKey+'.login');restoreView(true);page=8}}catch{}
+ try{if(sessionStorage.getItem(tabKey+'.login')){sessionStorage.removeItem(tabKey+'.login');restoreView(true);ensureSpace(8);page=8}}catch{}
  render();
  }catch{
  $('#account').disabled=true;

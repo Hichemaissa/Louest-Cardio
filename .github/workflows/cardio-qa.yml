@@ -4,6 +4,7 @@ on:
     paths:
       - 'index.html'
       - 'tests/**'
+      - 'database/**'
       - '.github/workflows/cardio-qa.yml'
   workflow_dispatch:
 permissions:
@@ -20,3 +21,22 @@ jobs:
       - run: npm install --no-save playwright@1.62.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/cardio-ui.cjs
+  roles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: test_only
+      PGHOST: localhost
+      PGUSER: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -v ON_ERROR_STOP=1 -f tests/cardio-role-fixture.sql -f database/cardio-team.sql -f tests/cardio-role-test.sql

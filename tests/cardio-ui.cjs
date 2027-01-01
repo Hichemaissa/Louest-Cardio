@@ -51,7 +51,13 @@ let browser;
  await p.getByText('Créneau déjà réservé. Choisissez une autre heure.',{exact:true}).waitFor();
  assert.equal(await p.evaluate(()=>db.visits.length),1);
  await p.locator('#visit0').getByRole('button',{name:'Arrivée',exact:true}).click();
+ assert.equal(await p.locator('#visit0').getByRole('button',{name:'Commencer',exact:true}).count(),0);
+ await p.locator('#workspacePicker').getByRole('button',{name:/Cabinet médical/}).click();
+ await p.locator('nav').getByRole('button',{name:'Salle d’attente'}).click();
  await p.locator('#visit0').getByRole('button',{name:'Commencer',exact:true}).click();
+ await p.getByRole('heading',{name:'Consultations',exact:true}).waitFor();
+ await p.locator('#visit0 form[data-op=note] [name=body]').fill('Observation fictive QA');
+ await p.locator('#visit0 form[data-op=note]').getByRole('button',{name:'Enregistrer'}).click();await p.getByText('Document enregistré').waitFor();
  await p.locator('#visit0').getByRole('button',{name:'Terminer',exact:true}).click();
  assert.equal(await p.evaluate(()=>db.visits[0].s),3);
  await p.locator('#visit0').getByRole('button',{name:'Caisse',exact:true}).click();
@@ -81,7 +87,8 @@ let browser;
  await cloud.route('https://jfyisxycvmzofbqxjjrg.supabase.co/**',async route=>{
   const path=new URL(route.request().url()).pathname;const b=route.request().postDataJSON();
   let result;
-  if(path.endsWith('/cardio_demo'))result={data:null,revision:0};
+  if(path.endsWith('/cardio_team_control'))result={role:'owner',hasSecretary:false};
+  else if(path.endsWith('/cardio_demo'))result={data:null,revision:0};
   else if(path.endsWith('/cardio_reminder_log'))result=[];
   else if(path.endsWith('/cardio-meta-test')){if(b.action==='send'){sends++;testState='pending'}result={state:testState,suffix:'0000'};}
   else return route.abort();
@@ -95,5 +102,8 @@ let browser;
  testState='delivered';await cp.getByRole('button',{name:'Vérifier la livraison'}).click();
  await cp.getByText(/Livré sur WhatsApp/).waitFor();assert.equal(sends,1);await cloud.close();
  console.log('PASS owner test UI with mocked Meta: one message, accepted versus delivered.');
+ const staff=await browser.newContext({viewport:{width:390,height:844}});await staff.addInitScript(()=>sessionStorage.setItem('louest-cardio.demo.v1.access','mock-secretary'));
+ let fullCalls=0;await staff.route('https://jfyisxycvmzofbqxjjrg.supabase.co/**',async route=>{const path=new URL(route.request().url()).pathname;let result;if(path.endsWith('/cardio_team_control'))result={role:'secretary'};else if(path.endsWith('/cardio_secretary_snapshot'))result={data:{patients:['Patient fictif'],profiles:{},visits:[]},revision:1};else {fullCalls++;return route.abort();}await route.fulfill({status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*','access-control-allow-headers':'*'},body:JSON.stringify(result)});});
+ const sp=await staff.newPage();await sp.goto(url);await sp.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();assert.equal(await sp.locator('#workspacePicker button').count(),1);assert.equal(await sp.locator('nav button').count(),5);await sp.evaluate(()=>go(4));assert.equal(await sp.evaluate(()=>page),0);await sp.evaluate(()=>setSpace('gestion'));assert.equal(await sp.evaluate(()=>workspace),'accueil');assert.equal(fullCalls,0);assert.equal(await sp.evaluate(()=>db.patients.length),1);await staff.close();console.log('PASS linked secretary sees administrative space only; never requests owner snapshot.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
