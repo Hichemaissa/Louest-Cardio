@@ -5,6 +5,9 @@
 *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#163448;font:15px/1.5 system-ui}aside{background:#102f43;color:white;padding:24px 16px}h2{font-size:20px;margin:0 0 18px}h1{letter-spacing:-1px;font-size:29px;margin:10px 0}svg{vertical-align:middle;margin-right:8px}nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}nav{overflow:auto;flex-wrap:nowrap}button,input,select,textarea{font:inherit;padding:10px 13px;border-radius:10px;border:1px solid #cedbe3;background:white;color:inherit;max-width:100%}button{cursor:pointer;white-space:nowrap;color:#006d69;background:#e4f5f3;border:0;font-weight:600}button:hover{filter:brightness(.93)}nav button{color:#c7dae5;background:none;text-align:left;font-weight:500}nav button.active,.primary{background:#007a74;color:white}main{min-width:0;width:100%;max-width:1230px;padding:4vw;margin:0 auto}header,.between{justify-content:space-between}small,label{font-size:13px;color:#526c7d}small{display:block}article,form{background:white;border:1px solid #dfe7ee;padding:18px;border-radius:16px;margin:12px 0;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin:16px 0}.stats article{margin:0}.stats b{font-size:24px;display:block}form{display:flex;align-items:end;flex-wrap:wrap;gap:10px}label{flex:1;min-width:min(145px,100%)}input,select,textarea{display:block;width:100%;margin-top:4px;font-size:16px;color:#163448}input[type=date]{width:auto}time{font-weight:bold;color:#00766e;font-size:18px}.grow{flex:1;min-width:130px}.pill{border-radius:20px;background:#edf2fc;color:#345080;padding:5px 10px;font-size:13px}.s1{background:#fff1cf;color:#805310}.s3{background:#ddf6eb;color:#136148}.s4,#error{color:#ae3535}#error{font-weight:600}hr{border:0;border-top:1px solid #e5edf3;margin:15px 0}p{white-space:pre-wrap}header small{font-weight:700;letter-spacing:.6px}button.danger{color:#94353e;background:#fff1f2}
 @media(min-width:850px){body{display:grid;grid-template-columns:245px 1fr;min-height:100vh}nav{display:grid;margin-top:36px}aside{padding-top:40px}}
 @media print{aside,button,form,header,.stats{display:none!important}article{break-inside:avoid}body{display:block;background:white}}
+form[data-op="patient"]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
+form[data-op="patient"] input{width:100%;min-width:0}
+form[data-op="patient"] small{grid-column:1/-1}
 </style></head><body>
 <aside><h2><svg width="36" height="32" viewBox="0 0 36 32"><path d="M1 17H10L15 4L21 28L26 17H35" stroke="#5fe2c2" stroke-width="3" fill="none"/></svg>Louest Cardio</h2><nav></nav></aside>
 <main><header class="row"><small>DÉMO · DONNÉES FICTIVES UNIQUEMENT</small><button id="account"></button></header>
@@ -41,7 +44,12 @@ function render(){
  html+=page===0?'<h2>Planning du '+date(day)+'</h2>':btn('Imprimer le journal','print()');
  }
  if(page===1){
- html+=`<form data-op="patient">${field('Alias fictif','<input name="alias" maxlength="48" required placeholder="Ex. Démo D">')}<button class="primary">Ajouter</button></form>
+ html+=`<form data-op="patient">${field('Nom du patient fictif','<input name="alias" maxlength="48" required placeholder="Ex. Démo D">')}
+ ${field('Date du rendez-vous','<input type="date" name="d" max="9999-12-31">')}
+ ${field('Heure du rendez-vous','<input type="time" name="t">')}
+ ${field('Type de consultation','<select name="k"><option value="">Choisir un acte</option>'+options(types)+'</select>')}
+ <button class="primary">Ajouter</button>
+ <small>Pour réserver, indiquez la date et l’heure. Sans acte sélectionné, le rendez-vous sera une consultation. Pour créer uniquement le dossier, laissez les trois champs vides.</small></form>
  <input type="search" aria-label="Recherche" placeholder="Rechercher un dossier…" oninput="filterPatients(this.value)">`;
  html+=db.patients.map((p,i)=>`<article class="patient"><div class="row between"><b>#${i+1} · ${esc(p)}</b>${btn('Dossier','go(1,'+i+')')}${btn('+ RDV','go(2,'+i+')')}</div>
  ${detail===i?visits.filter(v=>v.p===i).map(v=>'<hr>'+date(v.d)+' · '+v.t+' · '+types[v.k]+' · '+states[v.s]+' · Solde '+money(v.fee-v.paid)+(!secretary?'<p>'+esc(v.note)+'</p>':'')).join('')||'Aucun rendez-vous':''}</article>`).join('');
@@ -114,6 +122,11 @@ function transition(i,s){
  next.visits[i].s=s;await save(next);
  });
 }
+function book(next,p,d,t,k){
+ if(!d||!t)throw Error('Indiquez la date et l’heure du rendez-vous.');
+ if(next.visits.some(x=>x.d===d&&x.t===t&&x.s!==4))throw Error('Créneau déjà réservé. Choisissez une autre heure.');
+ next.visits.push(visit(p,d,t,k));
+}
 view.onsubmit=e=>{
  e.preventDefault();
  const f=e.target,op=f.dataset.op,fields=Object.fromEntries(new FormData(f));
@@ -131,15 +144,19 @@ view.onsubmit=e=>{
  const alias=fields.alias.trim();
  if(!alias||db.patients.some(x=>x.toLowerCase()===alias.toLowerCase()))throw Error('Alias vide ou déjà utilisé.');
  next.patients.push(alias);
+ if(fields.d||fields.t||fields.k)book(next,next.patients.length-1,fields.d,fields.t,Number(fields.k||0));
  }else if(op==='book'){
- if(next.visits.some(x=>x.d===day&&x.t===fields.t&&x.s!==4))throw Error('Créneau déjà réservé.');
- next.visits.push(visit(+fields.p,day,fields.t,+fields.k));
+ book(next,+fields.p,day,fields.t,+fields.k);
  }else if(op==='bill'){
  const total=+fields.fee,paid=v.paid+Number(fields.amount);
  if(paid>total)throw Error('Versement supérieur au solde.');
  v.fee=total;v.paid=paid;
  }else if(!secretary&&['note','draft'].includes(op))v[op]=fields.body.trim();
  await save(next);
+ if(op==='patient'){
+ detail=next.patients.length-1;
+ if(fields.d){day=fields.d;page=2}
+ }
  });
 };
 render();
