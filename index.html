@@ -848,7 +848,7 @@ view.onsubmit=e=>{
  const data=result.data??sample();
  if(!valid(data))throw Error('Format incompatible.');
  sessionStorage.setItem(accessKey,auth.access_token);
- db=data;token=auth.access_token;revision=result.revision;page=0;restoreView(true);beginTeamPoll();return;
+ db=data;token=auth.access_token;revision=result.revision;page=0;const cleanURL=new URL(location.href);cleanURL.searchParams.delete('connexion');cleanURL.searchParams.delete('demo');history.replaceState({},'',cleanURL.href);restoreView(true);beginTeamPoll();return;
  }
  const next=structuredClone(db),v=next.visits[f.dataset.id];
  if(op==='reminders'){
@@ -912,7 +912,7 @@ view.onsubmit=e=>{
 };
 async function start(){
  let access;
- try{access=sessionStorage.getItem(accessKey)}catch{}
+ try{if(new URLSearchParams(location.search).get('connexion')==='1'){sessionStorage.removeItem(accessKey);sessionStorage.removeItem(tabKey);}else access=sessionStorage.getItem(accessKey)}catch{}
  if(access){
  document.body.classList.add('auth-gate');renderLoginGate();
  document.body.inert=true;
