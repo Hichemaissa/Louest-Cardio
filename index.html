@@ -31,8 +31,34 @@ const options=a=>a.map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join(''
 const stat=(title,value)=>`<article><small>${title}</small><b>${value}</b></article>`;
 function go(i,id=-1){page=i;detail=id;$('#error').textContent='';render()}
 $('#account').onclick=()=>go(8);
+const localKey='louest-cardio.demo.v1', tabKey=localKey+'.view', accessKey=localKey+'.access';
+let original=null;
+function rememberView(){
+ try{sessionStorage.setItem(tabKey,JSON.stringify({day,page,secretary,cloud:!!token}))}catch{}
+}
+function restoreView(cloud){
+ try{
+ const saved=JSON.parse(sessionStorage.getItem(tabKey));
+ if(saved?.cloud!==cloud)return;
+ if(typeof saved.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(saved.day))day=saved.day;
+ if(Number.isInteger(saved.page)&&pages[saved.page])page=saved.page;
+ secretary=saved.secretary===true;
+ if(secretary&&[4,5,6].includes(page))page=0;
+ }catch{}
+}
+function reconnect(){
+ sessionStorage.removeItem(accessKey);
+ sessionStorage.setItem(tabKey+'.login','1');
+ location.reload();
+}
+function logout(){
+ sessionStorage.removeItem(accessKey);
+ sessionStorage.removeItem(tabKey);
+ location.reload();
+}
 function render(){
- $('#account').textContent=(token?'Cloud · ':'Session locale · ')+(secretary?'Secrétariat':'Médecin');
+ rememberView();
+ $('#account').textContent=(token?'Cloud · ':'Sur cet appareil · ')+(secretary?'Secrétariat':'Médecin');
  $('nav').innerHTML=pages.map((x,i)=>secretary&&[4,5,6].includes(i)?'':btn(x,'go('+i+')',page===i?'active':'')).join('');
  let html='<h1>'+pages[page]+'</h1>';
  const visits=db.visits.map((v,i)=>({...v,i})).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
@@ -88,8 +114,8 @@ function card(v){
 const base='https://jfyisxycvmzofbqxjjrg.supabase.co',apikey='sb_publishable_3hAsu_mU4YsVVb72nq6Bzg_IVRUX7Yr';
 function settings(){
  return '<article><h2>Vue de démonstration</h2><p>Simulation visuelle uniquement, sans séparation des droits. N’utilisez aucune donnée réelle.</p>'+btn(secretary?'Passer en vue médecin':'Passer en vue secrétariat','secretary=!secretary;render()')+'</article><article><h2>Louest Central</h2>'+
- (token?'<p>Compte connecté · Version '+revision+'. Chaque modification est enregistrée en ligne. Rechargez pour quitter la session.</p>'+btn('Déconnexion','location.reload()'):
- `<p>Les modifications locales disparaissent au rechargement. La connexion ouvre la démo privée du compte et remplace la session locale sans importer ses modifications.</p>
+ (token?'<p>Compte connecté · Version '+revision+'. Chaque modification est enregistrée en ligne. Session limitée à cet onglet.</p>'+btn('Déconnexion','logout()'):
+ `<p>Les données fictives restent dans ce navigateur jusqu’à effacement du stockage. La démo en ligne est séparée. Les dossiers locaux ne sont pas transférés.</p>
  <form data-op="login">${field('E-mail','<input name="email" type="email" autocomplete="username" required>')}${field('Mot de passe','<input name="password" type="password" autocomplete="current-password" required>')}<button>Se connecter</button></form>`)+'</article>';
 }
 async function post(path,body,auth){
@@ -112,6 +138,14 @@ async function execute(task){
 async function save(next){
  if(!valid(next))throw Error('Données incorrectes.');
  if(token)revision=(await rpc(token,{expected:revision,snapshot:next})).revision;
+ else{
+ let current;
+ try{current=localStorage.getItem(localKey)}catch{throw Error('Stockage bloqué. Modification non enregistrée.')}
+ if(current!==original)throw Error('Données modifiées dans un autre onglet. Rechargez avant de réessayer.');
+ const encoded=JSON.stringify(next);
+ try{localStorage.setItem(localKey,encoded)}catch{throw Error('Stockage plein ou bloqué. Modification non enregistrée.')}
+ original=encoded;
+ }
  db=next;
 }
 function transition(i,s){
@@ -137,7 +171,8 @@ view.onsubmit=e=>{
  const result=await rpc(auth.access_token,{});
  const data=result.data??sample();
  if(!valid(data))throw Error('Format incompatible.');
- db=data;token=auth.access_token;revision=result.revision;page=0;return;
+ sessionStorage.setItem(accessKey,auth.access_token);
+ db=data;token=auth.access_token;revision=result.revision;page=0;restoreView(true);return;
  }
  const next=structuredClone(db),v=next.visits[f.dataset.id];
  if(op==='patient'){
@@ -159,5 +194,40 @@ view.onsubmit=e=>{
  }
  });
 };
-render();
+async function start(){
+ let access;
+ try{access=sessionStorage.getItem(accessKey)}catch{}
+ if(access){
+ document.body.inert=true;
+ $('#error').textContent='Chargement du planning en ligne…';
+ try{
+ const result=await rpc(access,{});
+ const data=result.data??sample();
+ if(!valid(data))throw Error();
+ db=data;token=access;revision=result.revision;restoreView(true);
+ $('#error').textContent='';render();
+ }catch{
+ $('#error').textContent='Planning en ligne indisponible. Réessayez ou reconnectez-vous. Les données locales restent séparées.';
+ view.innerHTML=btn('Réessayer','location.reload()')+btn('Ouvrir la connexion','reconnect()')+btn('Retour au mode local','logout()');
+ $('#account').disabled=true;
+ }finally{document.body.inert=false}
+ return;
+ }
+ try{
+ original=localStorage.getItem(localKey);
+ if(original!==null){
+ const stored=JSON.parse(original);
+ if(!valid(stored))throw Error();
+ db=stored;
+ }
+ restoreView(false);
+ try{if(sessionStorage.getItem(tabKey+'.login')){sessionStorage.removeItem(tabKey+'.login');restoreView(true);page=8}}catch{}
+ render();
+ }catch{
+ $('#account').disabled=true;
+ $('#error').textContent='Impossible de lire le stockage local. Aucune donnée remplacée. Vérifiez les autorisations du navigateur.';
+ view.innerHTML=btn('Réessayer','location.reload()');
+ }
+}
+start();
 </script></body></html>
