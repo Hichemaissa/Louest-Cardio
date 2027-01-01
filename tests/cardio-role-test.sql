@@ -52,6 +52,7 @@ do $$declare data jsonb;begin
  select demo.data into data from louest_cardio.demo where owner_id=auth.uid();
  if data->'visits'->0->>'note'<>'secret-note' or data->'visits'->0->>'draft'<>'secret-draft' or data->'visits'->0->'reports'->>'1'<>'secret-report' or data->'profiles'->'0'->>'privateNotes'<>'secret-profile' then raise exception 'medical data modified'; end if;
  if data->'visits'->0->>'paid'<>'500' or data->'visits'->1->>'s'<>'1' then raise exception 'doctor cannot see changes';end if;
+ if data->'reminderJobs'->0->>'key' is distinct from 'synthetic-preservation' then raise exception 'Unrelated reminder removed';end if;
 end$$;
 select public.cardio_team_control('revoke');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);

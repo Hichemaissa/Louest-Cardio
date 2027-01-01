@@ -12,7 +12,7 @@ let browser;
  const ctx=await browser.newContext({viewport:{width:390,height:844}});
  let external=0;await ctx.route('https://**/*',r=>{external++;return r.abort()});
  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
- await p.goto(url);await p.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();assert.equal(await p.evaluate(()=>db.patients.length),0);assert.equal(await p.evaluate(()=>db.visits.length),0);
+ await p.goto(url+'?connexion=1');await p.getByRole('heading',{name:'Connexion médecin ou secrétaire'}).waitFor();await p.locator('#workspacePicker').getByRole('button',{name:/Accueil/}).click();await p.evaluate(()=>history.replaceState({},'',location.pathname));await p.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();assert.equal(await p.evaluate(()=>db.patients.length),0);assert.equal(await p.evaluate(()=>db.visits.length),0);
  await p.getByRole('button',{name:/Nouveau patient.*Créer un dossier/}).click();
  const patient=p.locator('form[data-op="patient"]');
  await patient.locator('[name=alias]').fill('Patient QA fictif');
