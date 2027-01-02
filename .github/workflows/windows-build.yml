@@ -32,7 +32,7 @@ jobs:
           $b.Save("$pwd\build\icon.png",[System.Drawing.Imaging.ImageFormat]::Png)
           $pen.Dispose(); $g.Dispose(); $b.Dispose()
       - run: npm install
-      - run: npm run dist
+      - run: npm run dist -- --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
